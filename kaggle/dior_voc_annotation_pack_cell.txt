@@ -1,0 +1,99 @@
+%%bash
+# DIOR-VOC annotation pack for counting v1 (CPU only: Accelerator None, Internet ON).
+# Downloads the pinned third-party mirror to /tmp, extracts ONLY DIOR-VOC/VOC2007/Annotations/*.xml and
+# DIOR-VOC/VOC2007/ImageSets/Main/{train,val,test}.txt (the folders the earlier count run read), records JPEG
+# member NAMES (no image bytes), and writes a tarball + INVENTORY.json + SHA256SUMS. DIOR is restricted:
+# download the output privately; never commit it or attach it to a public dataset.
+set -euo pipefail
+trap 'echo "HARD STOP: DIOR-VOC annotation pack cell failed on line $LINENO" >&2' ERR
+
+# Provenance: this cell was committed on feature/counting-v1 (see git log for this file). It runs no repo code,
+# so nothing is cloned; the pinned inputs are the mirror bytes below.
+url=https://zenodo.org/records/11213149/files/DIOR-VOC.zip
+zip_sha=7a386a56ba815333627d89d3b8b372d1af2a07b78955c017530ec62b7f1e0540
+zip_bytes=7423852627
+output=/kaggle/working/dior-voc-annotations
+work=$(mktemp -d /tmp/dior-voc.XXXXXX)
+zip="$work/DIOR-VOC.zip"
+
+[[ ! -e "$output" ]] || { echo "HARD STOP: output already exists" >&2; exit 1; }
+
+curl -fL --retry 10 --retry-all-errors --retry-delay 5 --connect-timeout 30 \
+  --speed-limit 100000 --speed-time 120 -C - -o "$zip" "$url" ||
+  curl -fL --retry 10 --retry-all-errors --retry-delay 5 -C - -o "$zip" "$url"
+size=$(stat -c %s "$zip")
+[[ "$size" == "$zip_bytes" ]] || { echo "HARD STOP: zip is $size bytes, pinned $zip_bytes" >&2; exit 1; }
+actual=$(sha256sum "$zip" | cut -d' ' -f1)
+[[ "$actual" == "$zip_sha" ]] || { echo "HARD STOP: zip sha256 $actual != pinned $zip_sha" >&2; exit 1; }
+echo "zip verified: $size bytes, sha256 $actual"
+
+stage="$work/dior-voc-annotations"
+mkdir -p "$stage"
+python3 - "$zip" "$stage" "$zip_sha" "$zip_bytes" <<'PYTHON'
+from collections import Counter
+from hashlib import sha256
+import json
+from pathlib import Path, PurePosixPath
+import re
+import sys
+from zipfile import ZipFile
+
+zip_path, stage, zip_sha, zip_bytes = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], int(sys.argv[4])
+root = "DIOR-VOC/VOC2007"
+annotation = re.compile(rf"{root}/Annotations/[A-Za-z0-9_-]+\.xml")
+split = re.compile(rf"{root}/ImageSets/Main/(train|val|test)\.txt")
+image = re.compile(rf"{root}/JPEGImages/[A-Za-z0-9_-]+\.jpg")
+
+
+def stop(message):
+    raise SystemExit(f"HARD STOP: {message}")
+
+
+with ZipFile(zip_path) as archive:
+    names = [info.filename for info in archive.infolist() if not info.is_dir()]
+    if len(names) != len(set(names)):
+        stop("duplicate zip members")
+    kinds = Counter("annotation" if annotation.fullmatch(n) else "split_list" if split.fullmatch(n)
+                    else "jpeg" if image.fullmatch(n) else "other" for n in names)
+    print("zip members by kind:", dict(sorted(kinds.items())))
+    wanted = sorted(n for n in names if annotation.fullmatch(n) or split.fullmatch(n))
+    if kinds["annotation"] == 0 or kinds["split_list"] != 3:
+        stop(f"unexpected layout under {root}: {dict(kinds)}")
+    files = []
+    for name in wanted:
+        path = PurePosixPath(name)
+        if path.is_absolute() or ".." in path.parts:
+            stop(f"unsafe member {name}")
+        data = archive.read(name)
+        target = stage / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        files.append((sha256(data).hexdigest(), name))
+
+jpeg_members = "".join(f"{n}\n" for n in sorted(n for n in names if image.fullmatch(n))).encode()
+(stage / "jpeg_members.txt").write_bytes(jpeg_members)
+files.append((sha256(jpeg_members).hexdigest(), "jpeg_members.txt"))
+listing = "".join(f"{digest}  {name}\n" for digest, name in sorted(files, key=lambda f: f[1])).encode()
+(stage / "FILES.sha256").write_bytes(listing)
+inventory = {
+    "zip": {"url": "https://zenodo.org/records/11213149/files/DIOR-VOC.zip", "sha256": zip_sha, "bytes": zip_bytes},
+    "root": root,
+    "zip_member_counts": dict(sorted(kinds.items())),
+    "packed_counts": {"annotation": sum(1 for _, n in files if annotation.fullmatch(n)),
+                      "split_list": sum(1 for _, n in files if split.fullmatch(n)),
+                      "jpeg_member_names": kinds["jpeg"]},
+    "files_sha256": sha256(listing).hexdigest(),
+    "images_included": False,
+}
+(stage / "INVENTORY.json").write_text(json.dumps(inventory, indent=2, sort_keys=True) + "\n")
+print(json.dumps(inventory, indent=2, sort_keys=True))
+PYTHON
+
+mkdir -p "$output"
+tar -C "$work" -cf "$output/dior-voc-annotations.tar" dior-voc-annotations
+cp "$stage/INVENTORY.json" "$output/INVENTORY.json"
+(cd "$output" && sha256sum dior-voc-annotations.tar INVENTORY.json > SHA256SUMS && sha256sum -c SHA256SUMS)
+tar -tf "$output/dior-voc-annotations.tar" | grep -q -E '\.jpg$' && { echo "HARD STOP: image in pack" >&2; exit 1; }
+ls -l "$output"
+rm -f "$zip"
+echo "CELL DONE"
