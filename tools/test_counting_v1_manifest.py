@@ -70,13 +70,30 @@ def test_excluded_images_never_enter_select():
     assert not {r["image_id"] for r in rows} & excluded
 
 
-def test_short_pool_stops_the_freeze():
-    # Removing every windmill positive leaves 125 windmill-present slots unfillable; the freeze must stop, not pad.
+def _no_windmill_positives():
+    # Removing every windmill positive leaves quota slots unfillable for that cell.
     records = fake_records(300, 300)
     for image_id in [i for i, r in records.items() if r["counts"].get("windmill")]:
         records[image_id]["counts"] = {}
-    with pytest.raises(ValueError, match="only 4875 of 5000"):
-        pairs_for(records, "train")
+    return records
+
+
+def test_train_short_cell_is_recorded_not_padded():
+    # Clarification: train may fall short; the shortfall is recorded per cell, nothing is refilled.
+    rows, shortfalls = pairs_for(_no_windmill_positives(), "train", allow_short=True)
+    assert len(rows) == 4875
+    assert shortfalls == {"windmill/present": 125}
+    assert not any(r["class"] == "windmill" and r["count"] > 0 for r in rows)
+
+
+def test_select_short_cell_still_stops_the_freeze():
+    with pytest.raises(ValueError, match=r"select: only \d+ of 500 pairs available"):
+        pairs_for(_no_windmill_positives(), "select")
+
+
+def test_eval_short_cell_still_stops_the_freeze():
+    with pytest.raises(ValueError, match="eval: only"):
+        pairs_for(_no_windmill_positives(), "eval")
 
 
 def test_prompt_uses_registered_wording():

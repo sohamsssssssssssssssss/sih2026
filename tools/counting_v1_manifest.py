@@ -139,7 +139,7 @@ def load_split(archive, split):
     return records, dict(sorted(dropped.items()))
 
 
-def pairs_for(records, split, excluded=frozenset()):
+def pairs_for(records, split, excluded=frozenset(), allow_short=False):
     """One (image, class) pair per image, 1:1 present/absent, quota spread over the 20 classes.
     Returns (rows, shortfalls) where shortfalls maps 'class/present|absent' to the missing count."""
     total = QUOTA[split]
@@ -161,7 +161,7 @@ def pairs_for(records, split, excluded=frozenset()):
                 rows.append({"split": split, "image_id": image_id, "image": record["filename"],
                              "class": category, "count": record["counts"].get(category, 0),
                              "prompt": prompt_for(category), "xml_sha256": record["xml_sha256"]})
-    if len(rows) < total:
+    if len(rows) < total and not allow_short:
         raise ValueError(f"{split}: only {len(rows)} of {total} pairs available")
     rows.sort(key=lambda r: (r["image_id"], r["class"]))
     return rows, shortfalls
@@ -197,7 +197,7 @@ def freeze(source_path, exclusion_path, out_dir, manifest_path):
         for split in ("train", "select", "eval"):
             source = "val" if split == "select" else ("test" if split == "eval" else "train")
             records, dropped = load_split(archive, split)
-            rows, shortfalls = pairs_for(records, split, excluded if split == "select" else frozenset())
+            rows, shortfalls = pairs_for(records, split, excluded if split == "select" else frozenset(), allow_short=split == "train")
             data = jsonl_bytes(rows)
             (out_dir / f"{split}.jsonl").write_bytes(data)
             present = sum(r["count"] > 0 for r in rows)
