@@ -1,0 +1,61 @@
+{
+  "exclusion_images": 942,
+  "exclusion_manifest_sha256": "5d3abb80bab482ff9da6438f54567dfd54503d7738663cbca6caec64fd742634",
+  "seed": 17,
+  "source": {
+    "files_sha256": "6cc5b6611be62dd47de7723dcdde92d2375c89579dabba228b49b60870dfb887",
+    "kind": "annotation_pack"
+  },
+  "splits": {
+    "eval": {
+      "absent": 500,
+      "available_images": 11715,
+      "classes": 20,
+      "dropped_before_sampling": {
+        "nonstandard_size": 19
+      },
+      "images": 1000,
+      "items": 1000,
+      "present": 500,
+      "sha256": "b69749961d9365c338d7b35d625c67e5ab530fd9c23c25fcdb70662fddd997a4",
+      "shortfalls": {},
+      "source_list": "test"
+    },
+    "select": {
+      "absent": 250,
+      "available_images": 5853,
+      "classes": 20,
+      "dropped_before_sampling": {
+        "nonstandard_size": 7
+      },
+      "images": 500,
+      "items": 500,
+      "present": 250,
+      "sha256": "0eb9011b215302b5ceec8f8db6e89f93ecd6dfebb6f068fae055dc062ba52701",
+      "shortfalls": {},
+      "source_list": "val"
+    },
+    "train": {
+      "absent": 2500,
+      "available_images": 5853,
+      "classes": 20,
+      "dropped_before_sampling": {
+        "missing_image": 1,
+        "nonstandard_size": 7
+      },
+      "images": 4967,
+      "items": 4967,
+      "present": 2467,
+      "sha256": "789b3759381a0a1b9cd9c51c42673e0be98e62c92422364e82e263dd36e0ad7e",
+      "shortfalls": {
+        "trainstation/present": 33
+      },
+      "source_list": "train"
+    }
+  },
+  "zip": {
+    "bytes": 7423852627,
+    "sha256": "7a386a56ba815333627d89d3b8b372d1af2a07b78955c017530ec62b7f1e0540",
+    "url": "https://zenodo.org/records/11213149/files/DIOR-VOC.zip"
+  }
+}
