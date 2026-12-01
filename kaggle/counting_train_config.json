@@ -1,0 +1,17 @@
+{
+  "seed": 17,
+  "rank": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "learning_rate": 0.0001,
+  "micro_batch_size": 1,
+  "gradient_accumulation_steps": 8,
+  "max_sequence_tokens": 3072,
+  "warmup_steps": 50,
+  "save_steps": 50,
+  "session_seconds": 36000,
+  "epochs": 1,
+  "train_rows": 4967,
+  "do_sample": false,
+  "max_new_tokens": 8
+}
