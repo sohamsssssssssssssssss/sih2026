@@ -1,0 +1,26 @@
+%%bash
+# Private notebook. Accelerator None. Internet ON.
+set -Eeuo pipefail
+trap 'echo "HARD STOP: counting pack cell failed on line $LINENO" >&2' ERR
+
+commit=4bd4e0c94dca2b887ab688cab40af9f96fac0593
+output=/kaggle/working/counting-pack
+work=$(mktemp -d /tmp/satquery-counting-pack.XXXXXX)
+export CUDA_VISIBLE_DEVICES=""
+rows=/kaggle/input/datasets/sohamssssss/satquery-counting-v1-rows
+[[ -d "$rows" ]] || rows=/kaggle/input/satquery-counting-v1-rows
+[[ -d "$rows" && ! -e "$output" ]]
+git clone --no-checkout https://github.com/sohamsssssssssssssssss/sih2026.git "$work/repo"
+git -C "$work/repo" checkout --detach "$commit"
+[[ "$(git -C "$work/repo" rev-parse HEAD)" == "$commit" ]]
+cd "$work/repo"
+url=$(python -c 'from tools.counting_v1_manifest import ZIP_URL; print(ZIP_URL)')
+zip="$work/DIOR-VOC.zip"
+curl -fL --retry 10 --retry-all-errors --retry-delay 5 --connect-timeout 30 \
+  --speed-limit 100000 --speed-time 120 -C - -o "$zip" "$url" ||
+  curl -fL --retry 10 --retry-all-errors --retry-delay 5 -C - -o "$zip" "$url"
+
+python -m kaggle.build_counting_pack --zip "$zip" --rows "$rows" --output "$work/counting-pack"
+(cd "$work/counting-pack" && sha256sum -c SHA256SUMS)
+mv "$work/counting-pack" "$output"
+echo "CELL DONE"
