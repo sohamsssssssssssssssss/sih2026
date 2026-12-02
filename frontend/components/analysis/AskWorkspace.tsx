@@ -27,7 +27,7 @@ const EXAMPLES: Example[] = [
 
 const CAPABILITY_LABELS: Record<string, string> = {
   landcover: "Land cover", flood: "Flood water", change_vqa: "Change QA", single_image_vqa: "Qwen visual QA",
-  grounding: "Grounding DINO", counting: "Counting", optical_sar: "Optical–SAR",
+  grounding: "Grounding", counting: "Counting", optical_sar: "Optical–SAR",
 };
 const OUTCOME = { answered: "Answer", low_confidence: "Low confidence", refused: "Refused" };
 const field = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-cobalt";
@@ -112,12 +112,16 @@ function ExperimentalBadge() {
   return <span className={`${badge} border-amber-300 bg-amber-50 text-amber-900`}>Experimental</span>;
 }
 
-function Preview({ preview, fallback }: { preview: ScenePreview; fallback?: string }) {
+function Preview({ preview, fallback, box }: { preview: ScenePreview; fallback?: string; box?: number[] }) {
   const { scene, provenance, preview_kind } = preview;
   return (
     <figure className="mt-4">
-      {/* eslint-disable-next-line @next/next/no-img-element -- The API returns a small, display-only PNG data URI. */}
-      <img src={preview.image} alt={`${scene.sensor} ${preview_kind}`} className="w-64 max-w-full rounded-lg border border-border" />
+      <div className="relative w-fit max-w-full overflow-hidden rounded-lg border border-border">
+        {/* eslint-disable-next-line @next/next/no-img-element -- The API returns a small, display-only PNG data URI. */}
+        <img src={preview.image} alt={`${scene.sensor} ${preview_kind}`} className="block w-64 max-w-full" />
+        {box && <div role="img" aria-label="Predicted bounding box" className="pointer-events-none absolute border-2 border-cobalt"
+          style={{ left: `${box[0] * 100}%`, top: `${box[1] * 100}%`, width: `${(box[2] - box[0]) * 100}%`, height: `${(box[3] - box[1]) * 100}%` }} />}
+      </div>
       <figcaption className="mt-2 text-xs leading-relaxed text-deepgray">
         {provenance
           ? <><strong>{provenance.label}</strong> · {provenance.source} · {provenance.collection} · {provenance.item_id} · <time dateTime={provenance.acquisition_datetime}>{provenance.acquisition_datetime}</time></>
@@ -152,7 +156,12 @@ function AskResult({ answer, trace, traceError, preview, fallback, previewError 
     : [];
   const water = answer.primary?.value.water_fraction;
   const vqaLabel = answer.primary?.tool === "vqa_b13_mlx" ? answer.primary.value.label : undefined;
-  const toolRefusal = answer.evidence.some(({ summary }) => summary.policy === "vqa_unavailable" || summary.policy === "counting");
+  const boxes = answer.evidence.find((item) => item.kind === "boxes")?.summary.boxes;
+  const coordinates = Array.isArray(boxes) ? boxes[0]?.coordinates : undefined;
+  const box = Array.isArray(coordinates) && coordinates.length === 4
+    && coordinates.every((point) => typeof point === "number" && Number.isFinite(point)) ? coordinates : undefined;
+  const domain = answer.evidence.find(({ summary }) => typeof summary.domain === "string")?.summary.domain;
+  const toolRefusal = answer.evidence.some(({ summary }) => summary.policy === "vqa_unavailable" || summary.policy === "adapter");
   let summary = answer.text;
   if (answer.refusal_reason === "cloud") {
     const detail = typeof cloud?.observed === "number" && typeof cloud.threshold === "number"
@@ -172,12 +181,13 @@ function AskResult({ answer, trace, traceError, preview, fallback, previewError 
       <p className="text-lg font-semibold leading-relaxed">{summary}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <h2 className="mr-1 text-sm font-medium text-deepgray">{OUTCOME[answer.status]}</h2>
-        {label === "validated" && <span className={`${badge} border-green-300 bg-green-50 text-green-900`}>{answer.primary?.tool === "qwen-counting-v2" ? "Validated on DIOR test" : "Validated"}</span>}
+        {typeof domain === "string" && <span className={badge}>{domain}</span>}
+        {label === "validated" && typeof domain !== "string" && <span className={`${badge} border-green-300 bg-green-50 text-green-900`}>{answer.primary?.tool === "qwen-counting-v2" ? "Validated on DIOR test" : "Validated"}</span>}
         {label === "experimental_unvalidated" && <ExperimentalBadge />}
       </div>
       {typeof vqaLabel === "string" && <p className="mt-2 text-sm text-deepgray">{vqaLabel}</p>}
       {sensors.length > 0 && <p className="mt-2 text-sm font-semibold">Try imagery from {sensors.map((sensor) => sensor === "S1" ? "Sentinel-1 (S1)" : sensor === "S2" ? "Sentinel-2 (S2)" : sensor).join(", ")}.</p>}
-      {preview && <Preview preview={preview} fallback={fallback} />}
+      {preview && <Preview preview={preview} fallback={fallback} box={box} />}
       {previewError && <p className="mt-2 text-sm text-deepgray">{previewError}</p>}
       {warnings.length > 0 && <p className="mt-2 text-xs text-deepgray">{warnings.map((w) => w === "cloud_unknown" ? "Scene-level cloud metadata unavailable" : w.replaceAll("_", " ")).join(" · ")}</p>}
       {scores.length > 0 && (
@@ -277,10 +287,12 @@ export function AskWorkspace() {
     finally { setBusy(""); }
   }
 
+  const [uploadModality, setUploadModality] = useState("unknown");
+
   async function addUpload(file: File) {
     setError(""); setBusy("Uploading…");
     try {
-      const upload = await uploadAskScene(file);
+      const upload = await uploadAskScene(file, uploadModality);
       setScenes((current) => ({ ...current, [upload.upload_id]: { label: `${file.name} · ${upload.scene.sensor}`, ref: upload.upload_id } }));
       setScene(upload.upload_id); setSelectedExample(""); setAnswer(undefined);
     } catch (err) { setError(describeError(err)); }
@@ -345,8 +357,15 @@ export function AskWorkspace() {
               </div>
               <p className="text-xs text-deepgray">Place names use <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
             </>}
-            <label className="grid gap-1 text-sm font-medium">Upload GeoTIFF
-              <input type="file" accept=".tif,.tiff,image/tiff" className="text-sm file:mr-2 file:rounded-lg file:border file:border-border file:bg-white file:px-3 file:py-1.5"
+            <label className="grid gap-1 text-sm font-medium">Image source for upload
+              <select className={field} value={uploadModality} onChange={(event) => setUploadModality(event.target.value)}>
+                <option value="unknown">Unknown or other image</option>
+                <option value="aerial">Optical aerial or satellite image</option>
+                <option value="sar">SAR image</option>
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm font-medium">Upload image
+              <input type="file" accept="image/*,.tif,.tiff" className="text-sm file:mr-2 file:rounded-lg file:border file:border-border file:bg-white file:px-3 file:py-1.5"
                 onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void addUpload(file); }} />
             </label>
             <label className="grid gap-1 text-sm font-medium">Question

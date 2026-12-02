@@ -39,7 +39,9 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 from core.router import CHANGE_UNSUPPORTED, COMPARE, TEMPORAL  # noqa: E402
-from core.counting import COUNTING_TOOL
+from core.adapter_domain import INPUT_REFUSAL
+from core.counting import COUNTING, COUNTING_TOOL
+from core.grounding import GROUNDING_TOOL
 from orchestrator.capabilities import (  # noqa: E402
     CapabilityUnavailable,
     CHANGE_VQA,
@@ -845,6 +847,15 @@ def analyze_scene(
         raise ProviderNotReady(
             CHANGE_VQA, None, ModelReadiness(False, "not_answerable", CHANGE_UNSUPPORTED)
         )
+    if plan.selected_capability == COUNTING or plan.provider == GROUNDING_TOOL:
+        manifest, _ = _manifest_for_scene(scene_id)
+        identity = manifest["identity"] if manifest else {}
+        raster = (manifest.get("raster") or {}) if manifest else {}
+        declared_sensor = str(identity.get("sensor") or sensor or "").lower()
+        if (identity.get("modality") in {"sar", "multispectral"} or raster.get("band_count", 0) > 3
+                or declared_sensor in {"sar", "s1", "sentinel-1", "sentinel 1", "s1s2", "s1+s2"}):
+            raise ProviderNotReady(plan.selected_capability, plan.provider,
+                                   ModelReadiness(False, "not_answerable", INPUT_REFUSAL))
     execution = build_execution_plan(plan)
     if plan.missing_inputs:
         if "second_scene" in plan.missing_inputs:

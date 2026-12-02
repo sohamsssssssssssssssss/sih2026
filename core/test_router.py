@@ -71,6 +71,8 @@ def fixture(profile, tmp_path):
         updates.update(sensor='S1', bands=RADAR, units='dB', cloud_pct=None)
     if 'joint' in profile:
         updates.update(sensor='S1S2', bands=(*BANDS, 'VV', 'VH'))
+    if profile == 'coarse_count':
+        updates['bands'] = ('B02', 'B03', 'B04')
     if profile == 'rgb':
         updates.update(sensor='RGB_HR', bands=('red', 'green', 'blue'), units='uint8')
     if 'cloud' in profile:
@@ -420,10 +422,12 @@ def test_tool_exception_refuses_and_is_traced(tmp_path):
 
 def test_count_and_general_do_not_get_radar_replacements(tmp_path):
     a, reg, inputs = fixture('joint_cloud', tmp_path)
-    for text in ('Count cars', 'Describe this scene'):
-        q = Query(text=text, qtype='open')
-        gate = evaluate(q, a, route(q, a), reg, **inputs)
-        assert gate.refusal_reason == 'cloud' and gate.evidence[-1].needs_sensor == ('S1',)
+    q = Query(text='Count cars', qtype='open')
+    gate = evaluate(q, a, route(q, a), reg, **inputs)
+    assert gate.refusal_reason == 'not_answerable' and 'SAR' in gate.evidence[-1].summary['detail']
+    q = Query(text='Describe this scene', qtype='open')
+    gate = evaluate(q, a, route(q, a), reg, **inputs)
+    assert gate.refusal_reason == 'cloud' and gate.evidence[-1].needs_sensor == ('S1',)
 
 
 def test_disabled_radar_cannot_rescue_cloudy_scene(tmp_path):

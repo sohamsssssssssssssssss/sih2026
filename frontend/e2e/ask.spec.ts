@@ -16,7 +16,7 @@ for (const [name, outcome, phrases] of examples) {
     const capabilities = page.getByRole("complementary", { name: "Capabilities" });
     await expect(capabilities.getByText("Experimental", { exact: true }).first()).toBeVisible();
     await expect(capabilities.getByText("Change QA")).toHaveCount(0);
-    await expect(capabilities.getByText("Requires CUDA")).toHaveCount(process.env.SATQUERY_VQA_MLX === "1" ? 1 : 2);
+    await expect(capabilities.getByText("Counting", { exact: true })).toBeVisible();
 
     const upcomingAnswer = page.waitForResponse((response) =>
       response.request().method() === "POST" && new URL(response.url()).pathname === "/ask",
@@ -38,7 +38,7 @@ for (const [name, outcome, phrases] of examples) {
 
 test("upload a GeoTIFF and submit a typed question", async ({ page }) => {
   await page.goto("/ask");
-  await page.getByLabel("Upload GeoTIFF").setInputFiles(resolve("../tests/fixtures/mumbai-s2-cloudy-v2.tif"));
+  await page.getByLabel("Upload image").setInputFiles(resolve("../tests/fixtures/mumbai-s2-cloudy-v2.tif"));
   await expect(page.getByRole("combobox", { name: "Scene", exact: true })).toHaveValue(/^upload_/);
   await page.getByRole("textbox", { name: "Question" }).fill("Describe the land cover");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
@@ -63,7 +63,7 @@ async function askAt(page: Page, { place, start, end, sensor = "S2" }: {
 test("Mac VQA answers presence while counting reports the CUDA requirement", async ({ page }) => {
   test.skip(process.env.SATQUERY_VQA_MLX !== "1", "Enable the pinned Mac VQA worker");
   await page.goto("/ask");
-  await page.getByLabel("Upload GeoTIFF").setInputFiles(resolve("../tests/fixtures/punjab-s2.tif"));
+  await page.getByLabel("Upload image").setInputFiles(resolve("../tests/fixtures/punjab-s2.tif"));
   await expect(page.getByRole("combobox", { name: "Scene", exact: true })).toHaveValue(/^upload_/);
   const question = page.getByRole("textbox", { name: "Question" });
   const submit = page.getByRole("button", { name: "Ask", exact: true });
@@ -76,9 +76,11 @@ test("Mac VQA answers presence while counting reports the CUDA requirement", asy
   expect(answer.primary?.tool).toBe("vqa_b13_mlx");
   expect(answer.primary.value.answer.trim()).toMatch(/^(yes|no)$/i);
   await expect(result.getByText(/RSVQA-LR fresh test \(n=400\): B13 73\.25%/)).toBeVisible();
+  await page.getByLabel("Upload image").setInputFiles(resolve("../data/demo/grounding/07272.jpg"));
+  await expect(page.getByRole("combobox", { name: "Scene", exact: true })).toHaveValue(/^upload_/);
   await question.fill("How many ships are there?");
   await submit.click();
-  await expect(result.getByText("Counting is unavailable on this machine. Serve it on a Linux NVIDIA CUDA host with bitsandbytes.", { exact: true }).first()).toBeVisible();
+  await expect(result.getByText("Unavailable live; Kaggle-validated results only. Mac parity PASS is required.", { exact: true }).first()).toBeVisible();
 });
 
 test("counting reports an unavailable host without showing a number", async ({ page, request }) => {
@@ -87,7 +89,7 @@ test("counting reports an unavailable host without showing a number", async ({ p
   const counting = capabilities.find((cap: { capability: string }) => cap.capability === "counting");
   test.skip(counting.available, "This test covers runtime unavailability");
   await page.goto("/ask");
-  await page.getByLabel("Upload GeoTIFF").setInputFiles(resolve("../tests/fixtures/punjab-s2.tif"));
+  await page.getByLabel("Upload image").setInputFiles(resolve("../data/demo/grounding/07272.jpg"));
   await expect(page.getByRole("combobox", { name: "Scene", exact: true })).toHaveValue(/^upload_/);
   await page.getByRole("textbox", { name: "Question" }).fill("How many ships are in this image?");
   const reply = page.waitForResponse((answer) =>

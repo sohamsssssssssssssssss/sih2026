@@ -14,7 +14,7 @@ def test_capabilities_serves_committed_evidence():
     assert response.json()["evidence"] == expected
     assert {"capabilities", "tools"} <= response.json().keys()
     assert len({row["name"] for row in expected}) == len(expected) == 10
-    assert {row["status"] for row in expected} == {"live", "experimental", "off", "in-progress", "validated"}
+    assert {row["status"] for row in expected} == {"live", "experimental", "off", "validated"}
 
 
 def test_counting_evidence_stays_validated_when_runtime_unavailable(monkeypatch):

@@ -1,6 +1,7 @@
 """Ask adapter for the checksum-verified Counting V2 model."""
 from time import perf_counter
 
+from core.adapter_domain import AERIAL_SOURCE
 from core.counting import COUNTING_TOOL
 from core.registry import ToolNeeds
 from core.schema import Evidence
@@ -22,7 +23,7 @@ class CountingTool(BaseTool):
         started = perf_counter()
         try:
             with materialize_paths(pixels, count=1) as paths:
-                result = get(self.name).infer(paths, query.text)
+                result = get(self.name).infer(paths, query.text, declared_aerial=scene.source == AERIAL_SOURCE)
             evidence = tuple(Evidence(kind="text", summary=item) for item in result.pop("evidence"))
             return self._result(started, result, evidence=evidence).model_copy(update={"checkpoint_sha": ADAPTER_SHA})
         except Exception as error:

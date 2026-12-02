@@ -184,7 +184,7 @@ export function getKosiSarRasterUrl(path: KosiSarChange["raster_download_url"]) 
 
 
 export type AskSceneRef = string | { pack_id: string; patch_id: string };
-type AskEvidence = { needs_sensor: string[]; summary: Record<string, unknown> };
+type AskEvidence = { kind: string; needs_sensor: string[]; summary: Record<string, unknown> };
 
 export interface AskAnswer {
   status: "answered" | "low_confidence" | "refused";
@@ -231,9 +231,10 @@ export function getAskPreview(scene_ref: AskSceneRef) {
   });
 }
 
-export function uploadAskScene(file: File) {
+export function uploadAskScene(file: File, modality = "unknown") {
   const body = new FormData();
   body.append("file", file);
+  body.append("modality", modality);
   return request<{ upload_id: string; scene: { sensor: string; cloud_pct: number | null } }>("/scenes", {
     method: "POST", body,
   });
@@ -247,6 +248,7 @@ export function getAskTrace(id?: string) {
 
 export function getAskCapabilities() {
   return request<{
+    domain_rules?: string;
     capabilities: { capability: string; tool: string; available: boolean; reason?: string }[];
     tools: { name: string; status: "validated" | "experimental_unvalidated" | "disabled" }[];
   }>("/capabilities");

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from threading import Lock
 
 from core.counting import COUNTING, COUNTING_TOOL
+from core.grounding import grounding_tool
 from core.router import CHANGE_UNSUPPORTED
 from models.base import ModelReadiness
 
@@ -236,13 +237,14 @@ def register_default_providers() -> None:
             model_name="change-deterministic",
         )
     )
-    model = get("grounding-dino-swint")
+    grounding = grounding_tool()
+    model = get(grounding)
     register_provider(
         Provider(
             name=model.name,
             version=model.version,
             capabilities=frozenset({GROUNDING}),
-            model_name="grounding-dino-swint",
+            model_name=grounding,
         )
     )
 

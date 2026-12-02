@@ -73,6 +73,7 @@ def test_bad_adapter_hash_is_rejected_before_loading(tmp_path, monkeypatch):
 @pytest.mark.parametrize("reply, count", [("0", 0), ("2", 2), ("1000", None), ("2 ships", None)])
 def test_inference_uses_pinned_prompt_and_decode_settings(tmp_path, monkeypatch, reply, count):
     model, processor = Mock(), Mock()
+    monkeypatch.setattr(counting.sys, "platform", "linux")
     monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(inference_mode=nullcontext))
     provider = counting.CountingModel()
     monkeypatch.setattr(provider, "_load", lambda: (model, processor))

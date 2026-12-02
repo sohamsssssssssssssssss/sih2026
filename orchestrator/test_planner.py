@@ -335,7 +335,7 @@ def test_counting_plan_uses_adapter_even_with_grounding_selected(monkeypatch):
     monkeypatch.setattr(CountingModel, "readiness", lambda _: ModelReadiness(True))
     count = plan_request(PlanRequest("How many airplanes are visible?", ("scene",), requested_capability="grounding"))
     assert (count.selected_capability, count.provider, count.executable) == ("counting", COUNTING_TOOL, True)
-    unknown = plan_request(PlanRequest("How many trees are there?", ("scene",)))
+    unknown = plan_request(PlanRequest("How many trees and ships are there?", ("scene",)))
     assert not unknown.executable and unknown.unavailable_reason == COUNT_UNSUPPORTED_CLASS
     pair = plan_request(PlanRequest("How many ships?", ("before", "after")))
     assert not pair.executable and pair.selected_capability == "counting"

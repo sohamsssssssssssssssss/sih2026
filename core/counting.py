@@ -5,7 +5,7 @@ COUNTING = "counting"
 COUNTING_TOOL = "qwen-counting-v2"
 REPLY_LIMIT = 999
 MAX_NEW_TOKENS = 8
-COUNT_UNSUPPORTED_CLASS = "No answer: ask to count one supported DIOR object class in the image."
+COUNT_UNSUPPORTED_CLASS = "No answer: ask to count a single object class in the image."
 COUNT_MALFORMED = "No answer: the counting adapter returned a malformed reply."
 
 COUNT_QUESTION = re.compile(r"\b(?:how\s+many|number\s+of|count|counting)\b", re.I)
@@ -40,14 +40,21 @@ _SUFFIX = re.compile(
 )
 
 
-def category_for(question: str) -> str | None:
+def requested_class(question: str) -> str | None:
     match = COUNT_QUESTION.search(question)
     if match is None:
         return None
     noun = " ".join(question[match.end():].lower().split())
     noun = noun.removesuffix("? answer with one integer.")
     noun = _SUFFIX.sub("", noun).removeprefix("the ")
-    return _ALIASES.get(noun)
+    if re.fullmatch(r"[a-z][a-z0-9 -]*", noun) and not re.search(r"\b(?:and|or|of|in|on|are|is|with)\b", noun):
+        return _ALIASES.get(noun, noun)
+    return None
+
+
+def category_for(question: str) -> str | None:
+    noun = requested_class(question)
+    return noun if noun in _CATEGORIES else None
 
 
 def count_prompt(category: str) -> str:

@@ -26,6 +26,12 @@ export NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
 export SATQUERY_VQA_MLX=${SATQUERY_VQA_MLX:-1}
 export NEXT_TELEMETRY_DISABLED=1
 export PYTHONDONTWRITEBYTECODE=1
+if [[ "$(uname -s)" == Darwin ]]; then
+  export SATQUERY_MAC_GROUNDING=1
+fi
+if [[ "${SATQUERY_MAC_ADAPTERS:-0}" == 1 ]]; then
+  export PYTORCH_ENABLE_MPS_FALLBACK=0 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+fi
 
 if [[ "$frontend_command" == start ]]; then
   npm --prefix frontend run build

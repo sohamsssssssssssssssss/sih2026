@@ -19,6 +19,7 @@ from core.router import VQA_MLX
 from core.schema import Answer, Evidence, Query, ToolResult
 from core.tools.vqa_b13_mlx import B13MLXTool, enabled
 from orchestrator import trace
+from models.mac_adapters import enabled as shared_mps_enabled
 
 logger=logging.getLogger('uvicorn.error')
 
@@ -55,7 +56,7 @@ class AskService:
         if self.registry is None:
             registry_module.register_default_tools()
             self.registry=registry_module._DEFAULT
-            if enabled():
+            if enabled() and not shared_mps_enabled():
                 self.registry = registry_module.ToolRegistry()
                 for tool in registry_module.list_tools():
                     self.registry.register(tool)

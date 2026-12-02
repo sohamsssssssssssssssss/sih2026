@@ -19,7 +19,7 @@ already localize, so one change_vqa step answers it.
 
 from dataclasses import dataclass
 
-from core.counting import COUNTING, COUNT_QUESTION, COUNT_UNSUPPORTED_CLASS, category_for
+from core.counting import COUNTING, COUNT_QUESTION, COUNT_UNSUPPORTED_CLASS, requested_class
 from core.router import temporal_question
 from orchestrator.capabilities import (
     CHANGE_VQA,
@@ -251,7 +251,7 @@ def plan_request(request: PlanRequest) -> Plan:
     if capability == COUNTING:
         if temporal_question(request.question) or len(request.scene_ids) > 1 or _sensor_key(request.sensor) in SAR_SENSORS:
             unavailable_reason = "Counting requires one optical image."
-        elif category_for(request.question) is None:
+        elif requested_class(request.question) is None:
             unavailable_reason = COUNT_UNSUPPORTED_CLASS
 
     if capability == SINGLE_IMAGE_VQA and _sensor_key(request.sensor) in SAR_SENSORS:

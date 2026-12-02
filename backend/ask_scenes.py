@@ -3,6 +3,7 @@ import base64
 from dataclasses import dataclass
 from datetime import datetime
 import hashlib
+from io import BytesIO
 import json
 import math
 import os
@@ -21,12 +22,25 @@ from rasterio.transform import array_bounds, Affine
 from backend.fresh_scenes import BACKUPS
 from backend.services import (InvalidImageUpload, SceneNotFound, MAX_RASTER_BANDS,
                               MAX_RASTER_PIXELS, _sha256_file, _preview_channel)
+from core.adapter_domain import AERIAL_SOURCE, UPLOADED_IMAGE
 from core.schema import Scene, scene_id_for
 from core.tools.landcover import BANDS, UNITS
 
 UPLOAD_ID = re.compile(r'upload_[0-9a-f]{32}')
 OPTICAL = {'B01','B02','B03','B04','B05','B06','B07','B08','B8A','B09','B10','B11','B12'}
 KNOWN_BANDS = OPTICAL | {'VV','VH','dataMask','red','green','blue'}
+TIFF_HEADER = {b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+"}
+
+
+def tiff_profile(data):
+    from rasterio.enums import ColorInterp
+
+    try:
+        with MemoryFile(data) as stream, stream.open() as raster:
+            is_rgb = raster.colorinterp == (ColorInterp.red, ColorInterp.green, ColorInterp.blue)
+            return raster.count, is_rgb, raster.crs is not None
+    except (OSError, ValueError) as error:
+        raise InvalidImageUpload("Cannot read the uploaded TIFF.") from error
 
 
 @dataclass
@@ -66,6 +80,9 @@ class LoadedScene:
         return str(target)
 
     def preview_image(self):
+        if self.scene.source.startswith(UPLOADED_IMAGE) and self.native:
+            with Image.open(self.native) as image:
+                return image.convert("RGB")
         if 's2' in self.arrays:
             item, names = self.arrays['s2'], ('B04', 'B03', 'B02')
         elif 's1' in self.arrays:
@@ -182,13 +199,44 @@ class SceneStore:
         except Exception as error:
             raise InvalidImageUpload(f'Cannot read GeoTIFF metadata/pixels ({type(error).__name__})') from error
 
-    def upload(self,data):
-        loaded=self.raster(data)
+    def photo(self, data, modality):
+        try:
+            with Image.open(BytesIO(data)) as image:
+                if image.width * image.height > MAX_RASTER_PIXELS or image.n_frames != 1:
+                    raise InvalidImageUpload("Upload a single image within the pixel limit.")
+                image.load()
+                channels = len(image.getbands())
+                bands = (("red", "green", "blue") if image.mode == "RGB" else
+                         ("gray",) if channels == 1 else
+                         ("display-1", "display-2", "display-3") if channels == 3 else tuple(image.getbands()))
+                width, height = image.size
+        except (OSError, ValueError, Image.DecompressionBombError) as error:
+            raise InvalidImageUpload("Cannot read the uploaded still image.") from error
+        if data[:4] in TIFF_HEADER:
+            count, is_rgb, _ = tiff_profile(data)
+            if count > 1 and not is_rgb:
+                bands = tuple(f"band-{index + 1}" for index in range(count))
+        source = AERIAL_SOURCE if modality == "aerial" else UPLOADED_IMAGE
+        scene = Scene(scene_id=scene_id_for(data, {"modality": modality}), sensor="S1" if modality == "sar" else "RGB_HR",
+                      bands=bands, units="unknown", crs="IMAGE_PIXELS", bounds=(0, 0, width, height),
+                      gsd_m=1, source=source, nodata_pct=0)
+        return LoadedScene(scene, {}, Affine.identity())
+
+    def upload(self, data, modality="unknown"):
+        if data[:4] in TIFF_HEADER and modality == "unknown":
+            _, is_rgb, georeferenced = tiff_profile(data)
+            if is_rgb and not georeferenced:
+                loaded, kind = self.photo(data, modality), "image"
+            else:
+                loaded, kind = self.raster(data), "tif"
+        else:
+            loaded, kind = self.photo(data, modality), "image"
         upload_id='upload_'+uuid4().hex
         directory=self.config.data_dir/'uploads';directory.mkdir(parents=True,exist_ok=True)
-        with (directory/(upload_id+'.tif')).open('xb') as stream: stream.write(data)
+        with (directory / f'{upload_id}.{kind}').open('xb') as stream: stream.write(data)
         with (directory/(upload_id+'.json')).open('x') as stream:
-            json.dump({'scene':loaded.scene.model_dump(mode='json'),'sha256':hashlib.sha256(data).hexdigest()},stream)
+            json.dump({'scene':loaded.scene.model_dump(mode='json'),'sha256':hashlib.sha256(data).hexdigest(),
+                       'kind': kind, 'modality': modality},stream)
         return {'upload_id':upload_id,'scene':loaded.scene}
 
     def save_fresh(self, data):
@@ -209,11 +257,20 @@ class SceneStore:
     def load(self,reference):
         if isinstance(reference,str):
             if not UPLOAD_ID.fullmatch(reference): raise SceneNotFound('Unknown upload id')
-            path=self.config.data_dir/'uploads'/(reference+'.tif')
-            info=path.with_suffix('.json')
-            if not info.is_file() or not path.is_file(): raise SceneNotFound('Unknown upload id')
-            meta=json.loads(info.read_text());self.verify(path,meta['sha256'])
-            loaded=self.raster(path.read_bytes());loaded.native=path
+            directory = self.config.data_dir / "uploads"
+            info = directory / (reference + ".json")
+            if not info.is_file():
+                raise SceneNotFound("Unknown upload id")
+            meta = json.loads(info.read_text())
+            kind = meta.get("kind", "tif")
+            if kind not in {"tif", "image"}:
+                raise ValueError("Invalid upload kind.")
+            path = directory / f"{reference}.{kind}"
+            if not path.is_file():
+                raise SceneNotFound("Unknown upload id")
+            self.verify(path, meta["sha256"])
+            loaded = self.raster(path.read_bytes()) if kind == "tif" else self.photo(path.read_bytes(), meta["modality"])
+            loaded.native = path
             if loaded.scene!=Scene.model_validate(meta['scene']): raise ValueError('Upload metadata integrity mismatch')
             return loaded
         if reference.pack_id == 'fresh':

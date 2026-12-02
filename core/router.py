@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import re
 
 from core.counting import COUNTING_TOOL, COUNT_QUESTION
+from core.grounding import grounding_tool
 from core.schema import Query, Scene
 
 NON_IMAGERY = re.compile(
@@ -30,7 +31,7 @@ VQA_QUESTION = re.compile(
 )
 
 RULES = (
-    ("grounding", r"\b(detect|detection|locate|locating)\b"),
+    ("grounding", r"\b(detect|detection|locate|locating)\b|^\s*(?:find|where (?:is|are))\b"),
     ("flood", r"\b(flood\w*|water|inundat\w*)\b"),
     ("landcover", r"\bland[ -]?cover\b|\b(forest\w*|cropland|vegetation|built[ -]up)\b"),
 )
@@ -57,12 +58,12 @@ def route(query: Query, scene: Scene, *, has_second_scene: bool = False, vqa_mlx
     if COUNT_QUESTION.search(query.text):
         return Route("count", (COUNTING_TOOL,), "Single-image object count")
     intent = next((name for name, pattern in RULES if re.search(pattern, query.text, re.I)), "general")
-    if vqa_mlx and (intent == "general" or VQA_QUESTION.search(query.text) or COMPARE.search(query.text)):
+    if vqa_mlx and intent != "grounding" and (intent == "general" or VQA_QUESTION.search(query.text) or COMPARE.search(query.text)):
         return Route("vqa", (VQA_MLX,), "Single-image visual question")
     tools = {
         "landcover": ("landcover",),
         "flood": ("flood-otsu",),
-        "grounding": ("grounding-dino-swint",),
+        "grounding": (grounding_tool(),),
         "general": ("qwen2.5vl-3b",),
     }[intent]
     return Route(intent, tools, f"Deterministic {intent} pattern" if intent != "general" else "Unknown/general text: VLM fallback")

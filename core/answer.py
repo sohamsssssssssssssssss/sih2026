@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 
 from core.counting import COUNTING_TOOL, COUNT_MALFORMED
+from core.grounding import GROUNDING_NO_ANSWER, GROUNDING_TOOL
 from core.gate import OUTSIDE_INDIA, GateDecision, evaluate
 from core.registry import ToolRegistry
 from core.router import CHANGE_UNSUPPORTED, Route, VQA_MLX, route
@@ -70,9 +71,10 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
     if reason is None and isinstance(result.value, dict) and ("error" in result.value or "error_code" in result.value):
         reason = "tool_error"
         record_events(trace_id, "execution", [{"outcome": "error", "error_type": result.value.get("error_type", "ToolError")}])
-    if reason is None and gate.tool == COUNTING_TOOL and isinstance(result.value, dict) and result.value.get("answer") == COUNT_MALFORMED:
+    if (reason is None and gate.tool in {COUNTING_TOOL, GROUNDING_TOOL} and isinstance(result.value, dict)
+            and result.value.get("answer") in (COUNT_MALFORMED, GROUNDING_NO_ANSWER)):
         reason = "not_answerable"
-        summary = {"policy": "counting", "detail": COUNT_MALFORMED, "outcome": "malformed"}
+        summary = {"policy": "adapter", "detail": result.value["answer"], "outcome": "malformed"}
         evidence = (*evidence, *result.evidence, Evidence(kind="text", summary=summary))
         record_events(trace_id, "execution", [{"tool": gate.tool, **summary}])
     if reason is not None:
@@ -86,7 +88,7 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
             elif "out_of_region" in policies:
                 text = OUTSIDE_INDIA
         for item in evidence:
-            if item.summary.get("policy") in {"counting", "vqa_unavailable"}:
+            if item.summary.get("policy") in {"adapter", "vqa_unavailable"}:
                 text = item.summary["detail"]
                 break
         return Answer(status="refused", text=text, refusal_reason=reason,

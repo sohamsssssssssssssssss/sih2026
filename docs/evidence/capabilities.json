@@ -42,11 +42,11 @@
     "commit": "13c4989ea350774558a3082385a5bbe8e83b269a"
   },
   {
-    "name": "Grounding and captioning",
-    "status": "in-progress",
-    "why": "Grounding v1 is preregistered and baseline evaluation is underway.",
-    "evidence_path": "docs/gates/GROUNDING-V1.md",
-    "commit": "0ab417a53ecef200ac05ec4ad0c49fd408908d44"
+    "name": "Grounding",
+    "status": "validated",
+    "why": "Grounding V1 passed the preregistered Kaggle gate on DIOR-RSVG and VRSBench. The Mac runtime requires its own offline parity PASS.",
+    "evidence_path": "results/grounding/adapter/REPORT.md",
+    "commit": "f1fa7ec2f71046c3ba937c95c381e03cd0f5a32b"
   },
   {
     "name": "Flood water",

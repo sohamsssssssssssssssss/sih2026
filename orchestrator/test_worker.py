@@ -49,7 +49,7 @@ def pid_of(result: dict) -> int:
 
 def test_only_gpu_models_are_isolated() -> None:
     assert Model.isolated is False
-    assert QwenVLModel.isolated is True
+    assert QwenVLModel().isolated is True
     assert GroundingDINOModel.isolated is True
     for deterministic in (ChangeModel, OpticalSARModel, MockModel):
         assert deterministic.isolated is False

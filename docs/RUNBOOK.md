@@ -37,3 +37,39 @@ With the demo stopped and Google Chrome installed, run `SATQUERY_VQA_MLX=1 npm -
 Run the backend on a Linux NVIDIA CUDA host with the [GPU dependencies](../deploy/requirements-gpu.txt). Use the pinned Qwen base files from the private Kaggle input `sohamssssss/satquery-qwen-pinned` and the complete sealed final `adapter/` directory from Kaggle run `notebook714b8d99bb`. Keep both outside Git and mount them read-only if using a container.
 
 Set `SATQUERY_QWEN_MODEL_DIR` to the base directory and `SATQUERY_COUNTING_ADAPTER_DIR` to the adapter directory containing `ARTIFACT.json`. For the GPU Compose setup, place the final adapter directory at `counting-v2-adapter/` under the mounted models root. Start the backend and check Counting on Capabilities. On an optical image, ask “How many ships are in this image?” A malformed reply produces “No answer”. The Mac reports the CUDA requirement and can still serve its other capabilities.
+
+## Offline Mac grounding and counting parity
+
+Use the [preregistered decision rules](gates/MAC-ADAPTER-PARITY.md). The harness opens the same sealed adapters and shared FP16 MPS provider as the app, with no bitsandbytes and with CPU fallback disabled. It emits an aggregate report only. The app enables each adapter only after its PASS appears in `results/mac-adapter-parity/REPORT.json` for the same artifact pins, platform and runtime versions.
+
+Keep these inputs outside Git. Paths are examples and can be changed by environment variables or arguments.
+
+| Input | Expected path or contents |
+| --- | --- |
+| Pinned Qwen base | `~/Models/qwen2.5-vl-3b-pinned/`, including both safetensors shards, their index, processor and tokenizer files |
+| Grounding adapter | `~/Downloads/grounding-train/adapter/` from notebook426e9d4e36 |
+| Counting adapter | `~/Downloads/counting-train/adapter/` from notebook714b8d99bb |
+| Both adapter directories | The entire sealed final directory, including `ARTIFACT.json`, `adapter_config.json`, `adapter_model.safetensors`, and all other files named in the receipt |
+| Grounding eval | `~/Datasets/satquery-grounding-v1/satquery-grounding-baseline-pack.zip` or the extracted pack directory with its original `MANIFEST.json`, `items.jsonl`, and images. Pass the frozen Kaggle `grounding-adapter-eval/adapter-eval.jsonl` as the reference. |
+| Counting eval | Frozen private `eval-v2.jsonl` from `sohamssssss/satquery-counting-v2-rows` and `counting-v2-eval/adapter-real.jsonl` from the Kaggle eval. For images, pass the pinned original `DIOR-VOC.zip` (SHA-256 `7a386a56ba815333627d89d3b8b372d1af2a07b78955c017530ec62b7f1e0540`) or the exact frozen V2 `counting-pack.tar` (SHA-256 `035adab38dd1a1a3ebba097f38351f282ae7c6a0b751b3bcd8d9477b5f3cb53b`). Optionally pass an extracted JPEG directory with `--counting-folder` for byte comparison. |
+
+On the Mac, use a Python environment with PyTorch MPS, Transformers, PEFT, Accelerate, Safetensors and Pillow. The completed parity report records the tested versions. Run with both adapters preloaded to measure shared memory:
+
+```bash
+export SATQUERY_QWEN_MODEL_DIR="$HOME/Models/qwen2.5-vl-3b-pinned"
+export SATQUERY_GROUNDING_ADAPTER_DIR="$HOME/Downloads/grounding-train/adapter"
+export SATQUERY_COUNTING_ADAPTER_DIR="$HOME/Downloads/counting-train/adapter"
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTORCH_ENABLE_MPS_FALLBACK=0
+
+.venv/bin/python -m eval.mac_adapter_parity --task both \
+  --grounding-pack "$HOME/Datasets/satquery-grounding-v1/satquery-grounding-baseline-pack.zip" \
+  --grounding-reference "$HOME/Downloads/grounding-adapter-eval/adapter-eval.jsonl" \
+  --counting-pack "$HOME/Datasets/DIOR-VOC/DIOR-VOC-pinned.zip" \
+  --counting-rows "/private/tmp/satquery-counting-v2-rows/eval-v2.jsonl" \
+  --counting-reference "$HOME/Downloads/counting-v2-eval/adapter-real.jsonl" \
+  --output "/private/tmp/mac-adapter-parity-both.json"
+```
+
+Use `--task grounding` or `--task counting` with only that task’s arguments for a single-adapter check. Read both peak figures separately because MPS and process memory use the same unified memory pool. After recording the aggregate report, run `SATQUERY_MAC_ADAPTERS=1 bash scripts/run-demo.sh` with the same artifact paths. This profile uses the shared base for ordinary Qwen VQA and skips the separate B13 MLX worker. The regular launcher retains the B13 path.
+
+In Ask, choose the input type when uploading an image. The rules mark an answer **validated domain** when the image has three native RGB channels, the uploader identifies it as optical aerial or satellite imagery, and the requested DIOR class or normalized Grounding V1 expression is in the frozen evaluation vocabulary. Other accepted inputs are **outside tested domain, unverified**. SAR and inputs with extra spectral bands are refused. The rules rely on input format and uploader declaration. They use no learned imagery classifier.

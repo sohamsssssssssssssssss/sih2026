@@ -23,7 +23,8 @@ test("capabilities renders every evidence row without external requests", async 
   const counting = list.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Counting", exact: true }) });
   await expect(counting.getByText("Validated on DIOR test", { exact: true })).toBeVisible();
   await expect(counting.getByText(/73\.5% exact.*95\.4%.*V1 failed/)).toBeVisible();
-  await expect(counting.getByText(/Counting is unavailable on this machine|Available on this host/)).toBeVisible();
+  await expect(counting.getByText(/Unavailable live; Kaggle-validated results only|Available on this host/)).toBeVisible();
+  await expect(page.getByText(/Domain labels use rules, not a learned detector/)).toBeVisible();
   expect(external).toEqual([]);
   await page.screenshot({ path: process.env.SATQUERY_CAPABILITIES_SCREENSHOT ?? test.info().outputPath("capabilities.png"), fullPage: true });
 });
