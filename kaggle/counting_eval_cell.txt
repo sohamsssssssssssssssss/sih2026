@@ -1,0 +1,60 @@
+%%bash
+set -Eeuo pipefail
+trap 'echo "HARD STOP: counting evaluation cell failed on line $LINENO" >&2' ERR
+
+commit=a41a4993c781ff1021cc11f11b3fb84b974f130f
+output=/kaggle/working/counting-eval
+work=$(mktemp -d /tmp/satquery-counting-eval.XXXXXX)
+export TMPDIR="$work/tmp" HF_HOME="$work/hf" XDG_CACHE_HOME="$work/cache"
+export CUDA_VISIBLE_DEVICES=0
+export PIP_CACHE_DIR="$work/pip" PYTHONDONTWRITEBYTECODE=1 HF_HUB_DISABLE_IMPLICIT_TOKEN=1
+mkdir -p "$TMPDIR"
+
+[[ ! -e "$output" ]]
+git clone --single-branch --branch counting-v1-public --no-checkout https://github.com/sohamsssssssssssssssss/sih2026.git "$work/repo"
+git -C "$work/repo" checkout --detach "$commit"
+[[ "$(git -C "$work/repo" rev-parse HEAD)" == "$commit" ]]
+cd "$work/repo"
+
+input=/kaggle/input
+rows="$input/datasets/sohamssssss/satquery-counting-v1-rows"
+[[ -d "$rows" ]] || rows="$input/satquery-counting-v1-rows"
+[[ -d "$rows" ]]
+
+python -m venv --system-site-packages --without-pip "$work/venv"
+timeout 1800 python -m pip --python "$work/venv/bin/python" install --no-cache-dir \
+  'transformers==4.49.0' 'peft==0.15.2' 'accelerate==1.5.2' 'huggingface-hub==0.30.2' \
+  'bitsandbytes==0.48.2' 'groundingdino-py==0.4.0'
+py="$work/venv/bin/python"
+SATQUERY_GROUNDING_CHECKPOINT=$(timeout 1800 "$py" - <<'PYTHON'
+from pathlib import Path
+
+from huggingface_hub import hf_hub_download
+from kaggle.run_grounding_baselines import DINO_ID, DINO_REVISION, DINO_SHA, DINO_WEIGHT, digest, require
+
+weight = Path(hf_hub_download(DINO_ID, DINO_WEIGHT, revision=DINO_REVISION))
+require(digest(weight) == DINO_SHA, "DINO weight mismatch")
+bert_rev = "86b5e0934494bd15c9632b12f734a8a67f723594"
+bert_hashes = {
+    "config.json": "7160e1553ad2ca51d8c1cb066be533db31826e12d173824c1bb0cb1a4f187d20",
+    "tokenizer.json": "ce64fce797c24f68df90b40a3f74f579b336a493db14bd583fd520ea0d8c9a98",
+    "tokenizer_config.json": "a025160ef0431f1a392f6f050c1310f4c5d9fb6f275932dbccba73c4d214bf10",
+    "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+    "model.safetensors": "68d45e234eb4a928074dfd868cead0219ab85354cc53d20e772753c6bb9169d3",
+}
+for name, expected in bert_hashes.items():
+    path = Path(hf_hub_download("bert-base-uncased", name, revision=bert_rev))
+    require(digest(path) == expected, f"DINO text encoder mismatch: {name}")
+refs = path.parents[2] / "refs"
+refs.mkdir(exist_ok=True)
+(refs / "main").write_text(bert_rev)
+print(weight)
+PYTHON
+)
+export SATQUERY_GROUNDING_CHECKPOINT HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+remaining=$((41400 - SECONDS))
+(( remaining > 0 ))
+timeout "$remaining" "$py" -m kaggle.run_counting_eval --input-root "$input" --rows "$rows" \
+  --output "$output" --commit "$commit"
+(cd "$output" && sha256sum -c SHA256SUMS)
+echo "CELL DONE"
