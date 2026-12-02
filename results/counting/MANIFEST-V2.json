@@ -1,0 +1,38 @@
+{
+  "exclusions": {
+    "older_sample_images": 942,
+    "older_sample_sha256": "5d3abb80bab482ff9da6438f54567dfd54503d7738663cbca6caec64fd742634",
+    "overlap_with_valid_test": 1000,
+    "unique_images": 7409,
+    "v1_images": 6467,
+    "v1_manifest_sha256": "80b9f74f8fe515aadc09b65fa9546a49e24ad447be3f54d46ad2c08eb84479a3"
+  },
+  "seed": 17,
+  "source": {
+    "files_sha256": "6cc5b6611be62dd47de7723dcdde92d2375c89579dabba228b49b60870dfb887",
+    "kind": "annotation_pack"
+  },
+  "splits": {
+    "eval": {
+      "absent": 500,
+      "available_after_exclusions": 10715,
+      "bytes": 255850,
+      "classes": 20,
+      "dropped_before_sampling": {
+        "nonstandard_size": 19
+      },
+      "file": "eval-v2.jsonl",
+      "images": 1000,
+      "items": 1000,
+      "present": 500,
+      "sha256": "88f5ca233678bc638d29afc2d8b2e1caacc2bbfb0b9f3f6f1ea578b4b6028ffe",
+      "shortfalls": {},
+      "source_list": "test"
+    }
+  },
+  "zip": {
+    "bytes": 7423852627,
+    "sha256": "7a386a56ba815333627d89d3b8b372d1af2a07b78955c017530ec62b7f1e0540",
+    "url": "https://zenodo.org/records/11213149/files/DIOR-VOC.zip"
+  }
+}
