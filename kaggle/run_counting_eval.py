@@ -1,4 +1,4 @@
-"""Run the counting v1 evaluation and write private predictions and aggregate scores."""
+"""Run a frozen counting evaluation and write private predictions and aggregate scores."""
 import argparse
 from io import BytesIO
 import json
@@ -7,11 +7,12 @@ from pathlib import Path
 import tarfile
 from tempfile import TemporaryDirectory
 
-from kaggle.build_counting_pack import MANIFEST_SHA, PACK_NAME, digest, load_rows, require, verify_pack
+from kaggle.build_counting_pack import MANIFEST_SHA, PACK_NAME, build, digest, load_rows, require, verify_pack
 from kaggle.grounding_qwen_inputs import find_qwen_directory, verify_qwen_directory
 from kaggle.run_grounding_baselines import DINO_SHA, REPO
 from kaggle.train_grounding_adapter import RECEIPT, verify_tree
 from tools.counting_v1_manifest import PROMPT_NAMES, prompt_for
+from tools.counting_v2_manifest import V2_MANIFEST_SHA, load_eval_rows
 from tools.score_counting_v1 import DINO, FILES, QWEN, donors_for, score_files
 from tools.score_grounding_v1 import iou
 
@@ -131,6 +132,17 @@ def predict_dino(pack, rows, output):
             record_prediction(stream, row, "count", count_kept_boxes(evidence), DINO, number, len(rows))
 
 
+def prepare_pack(args, scratch):
+    if args.gate == "v1":
+        return load_rows(args.rows), unique_mount(args.input_root, PACK_NAME), PACK_SHA, MANIFEST_SHA
+
+    splits = {"eval": load_eval_rows(args.rows)}
+    directory = scratch / "counting-v2-pack"
+    # The pinned source ZIP and frozen row XML hashes authenticate this newly built pack.
+    build(args.source_zip, splits, directory, V2_MANIFEST_SHA)
+    return splits, directory, digest(directory / PACK_NAME), V2_MANIFEST_SHA
+
+
 def run(args):
     import torch
 
@@ -143,27 +155,27 @@ def run(args):
     adapter = unique_mount(args.input_root, RECEIPT, ADAPTER_RECEIPT_SHA)
     verify_adapter(adapter, qwen_pins)
     require(digest(Path(os.environ["SATQUERY_GROUNDING_CHECKPOINT"])) == DINO_SHA, "DINO checkpoint hash mismatch")
-    splits = load_rows(args.rows)
-    rows = splits["eval"]
-    donors = donors_for(rows)
-    pack_dir = unique_mount(args.input_root, PACK_NAME)
-    with tarfile.open(pack_dir / PACK_NAME, "r:") as pack:
-        verify_pack(pack, pack_dir, splits, PACK_SHA)
-        args.output.mkdir()
-        predict_dino(pack, rows, args.output)
-        torch.cuda.empty_cache()
-        predict_qwen(pack, rows, qwen, adapter, donors, args.output)
+    with TemporaryDirectory() as scratch:
+        splits, pack_dir, pack_sha, manifest_sha = prepare_pack(args, Path(scratch))
+        rows = splits["eval"]
+        donors = donors_for(rows)
+        with tarfile.open(pack_dir / PACK_NAME, "r:") as pack:
+            verify_pack(pack, pack_dir, splits, pack_sha, manifest_sha)
+            args.output.mkdir()
+            predict_dino(pack, rows, args.output)
+            torch.cuda.empty_cache()
+            predict_qwen(pack, rows, qwen, adapter, donors, args.output)
 
-    report = score_files(args.output, rows)
+    report = score_files(args.output, rows, gate=args.gate)
     report["provenance"] = {"eval_commit": args.commit, "train_commit": TRAIN_COMMIT,
-                            "manifest_sha256": MANIFEST_SHA, "pack_sha256": PACK_SHA,
+                            "manifest_sha256": manifest_sha, "pack_sha256": pack_sha,
                             "adapter_receipt_sha256": ADAPTER_RECEIPT_SHA,
                             "adapter_weight_sha256": ADAPTER_WEIGHT_SHA, "dino_sha256": DINO_SHA,
                             "qwen_pins_sha256": digest(qwen_pins)}
     (args.output / "scores.json").write_text(json.dumps(report, indent=2) + "\n")
     names = [*(f"{name}.jsonl" for name in FILES), "scores.json"]
     (args.output / "SHA256SUMS").write_text("".join(f"{digest(args.output / name)}  {name}\n" for name in names))
-    print(f"Counting v1 verdict: {report['verdict']}", flush=True)
+    print(f"Counting {args.gate} verdict: {report['verdict']}", flush=True)
 
 
 def main():
@@ -171,7 +183,12 @@ def main():
     for name in ("input-root", "rows", "output"):
         parser.add_argument(f"--{name}", required=True, type=Path)
     parser.add_argument("--commit", required=True)
-    run(parser.parse_args())
+    parser.add_argument("--gate", choices=("v1", "v2"), default="v1")
+    parser.add_argument("--source-zip", type=Path)
+    args = parser.parse_args()
+    if (args.gate == "v2") != (args.source_zip is not None):
+        parser.error("--source-zip is required for V2 only")
+    run(args)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Apply the frozen counting v1 gate to private prediction files."""
+"""Apply a frozen counting gate to private prediction files."""
 import argparse
 from hashlib import sha256
 import json
@@ -8,12 +8,14 @@ import re
 import numpy as np
 
 from kaggle.build_counting_pack import digest, load_rows, require
+from tools.counting_v2_manifest import V2_MANIFEST_SHA, load_eval_rows
 from tools.score_grounding_v1 import draws_for, paired, positive_ci
 
 QWEN = ("adapter-real", "adapter-shuffled", "adapter-grey", "base-qwen")
 DINO = "dino-035"
 ZERO = "always-0"
 FILES = (*QWEN, DINO)
+V2_MAX_COUNT = 999
 
 
 def donors_for(rows):
@@ -48,10 +50,10 @@ def read_predictions(directory, name, rows):
     return [index[row["image_id"]] for row in rows]
 
 
-def outcomes(gold, predictions):
+def outcomes(gold, predictions, *, maximum=None):
     exact, errors, within, malformed, presence = [], [], [], [], []
     for true, pred in zip(gold, predictions, strict=True):
-        valid = pred is not None
+        valid = pred is not None and (maximum is None or pred <= maximum)
         error = abs(pred - true) if valid else max(true, 10)
         exact.append(valid and error == 0)
         errors.append(error)
@@ -67,13 +69,17 @@ def outcomes(gold, predictions):
     }
 
 
-def score(rows, predictions):
+def score(rows, predictions, *, gate="v1"):
+    require(gate in ("v1", "v2"), "unknown counting gate")
+    maximum = V2_MAX_COUNT if gate == "v2" else None
     gold = [row["count"] for row in rows]
     present = np.asarray(gold) > 0
     groups = {"overall": np.ones_like(present), "present": present, "absent": ~present}
     metrics, values = {}, {}
     for name in (*FILES, ZERO):
-        values[name] = outcomes(gold, [0] * len(rows) if name == ZERO else predictions[name])
+        values[name] = outcomes(
+            gold, [0] * len(rows) if name == ZERO else predictions[name], maximum=maximum,
+        )
         metrics[name] = {}
         for label, mask in groups.items():
             n = int(mask.sum())
@@ -109,8 +115,8 @@ def score(rows, predictions):
             "shuffle_same_class_donors": sum(row["class"] == donors[row["image_id"]] for row in rows)}
 
 
-def score_files(directory, rows):
-    return score(rows, {name: read_predictions(directory, name, rows) for name in FILES})
+def score_files(directory, rows, *, gate="v1"):
+    return score(rows, {name: read_predictions(directory, name, rows) for name in FILES}, gate=gate)
 
 
 def verify_checksums(directory):
@@ -128,9 +134,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rows", type=Path, required=True)
     parser.add_argument("--predictions", type=Path, required=True)
+    parser.add_argument("--gate", choices=("v1", "v2"), default="v1")
     args = parser.parse_args()
     verify_checksums(args.predictions)
-    print(json.dumps(score_files(args.predictions, load_rows(args.rows)["eval"]), indent=2))
+    if args.gate == "v2":
+        recorded = json.loads((args.predictions / "scores.json").read_bytes())["provenance"]
+        require(recorded["manifest_sha256"] == V2_MANIFEST_SHA, "prediction provenance does not match V2")
+        rows = load_eval_rows(args.rows)
+    else:
+        rows = load_rows(args.rows)["eval"]
+    print(json.dumps(score_files(args.predictions, rows, gate=args.gate), indent=2))
 
 
 if __name__ == "__main__":
