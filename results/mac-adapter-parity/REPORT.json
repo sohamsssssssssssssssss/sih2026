@@ -1,0 +1,37 @@
+{
+  "preregistration": "ce9e673",
+  "runtime": {
+    "runtime": "mps-fp16-sdpa",
+    "base_revision": "66285546d2b821cf421d4f5eb2576359d3770cd3",
+    "macos": "27.2.1",
+    "machine": "arm64",
+    "versions": {
+      "torch": "2.15.0",
+      "transformers": "5.23.0",
+      "accelerate": "1.16.0",
+      "peft": "0.21.3",
+      "Pillow": "11.3.0",
+      "safetensors": "0.8.0",
+      "huggingface-hub": "2.4.0"
+    }
+  },
+  "tasks": {
+    "grounding": {
+      "agreement_hits": 193,
+      "mac_accuracy_hits": 98,
+      "kaggle_accuracy_hits": 96,
+      "rows": 200,
+      "median_seconds": 2.4064828125010536,
+      "mean_seconds": 2.2704295320601524,
+      "adapter_sha256": "59ef1a9264e819a2e882e76163ae4d0cc63190f3aa3ed59ed6f0469c735d27d8",
+      "receipt_sha256": "cdf86ddc31b48f48e683dff4f4dc636e1ccc4ea9950c238e16ab92284d3728b0",
+      "kaggle_rows_sha256": "1850a59ee354cb68c46cb9f0a98470f0ebc34630e5107e1f7ea3589c52512e88",
+      "verdict": "PASS"
+    }
+  },
+  "memory": {
+    "both_adapters_loaded": false,
+    "sampled_peak_mps_driver_bytes": 9204023296,
+    "process_peak_rss_bytes": 4779802624
+  }
+}
