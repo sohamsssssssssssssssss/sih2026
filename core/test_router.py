@@ -16,7 +16,7 @@ SPEC = Path(__file__).resolve().parents[1] / 'docs/plan/ROUTER_SPEC.md'
 EXAMPLES = [tuple(part.strip() for part in line.strip('|').split('|'))
             for line in SPEC.read_text().splitlines() if line.startswith('| E')]
 NAMES = ('landcover', 'flood-otsu', 'change-deterministic', 'grounding-dino-swint',
-         'qwen2.5vl-3b', 'optical-sar-deterministic')
+         'qwen2.5vl-3b', 'optical-sar-deterministic', 'qwen-counting-v2')
 BANDS = ('B02', 'B03', 'B04', 'B08', 'dataMask')
 RADAR = ('VV', 'VH', 'dataMask')
 
@@ -29,6 +29,7 @@ def scene(**updates):
 
 
 class FakeTool:
+    unavailable_reason = None
     version = 'test-v1'
     needs = ToolNeeds()
 

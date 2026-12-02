@@ -39,6 +39,7 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 from core.router import CHANGE_UNSUPPORTED, COMPARE, TEMPORAL  # noqa: E402
+from core.counting import COUNTING_TOOL
 from orchestrator.capabilities import (  # noqa: E402
     CapabilityUnavailable,
     CHANGE_VQA,
@@ -1081,7 +1082,9 @@ def health_capabilities() -> tuple[dict[str, dict], dict[str, str], dict[str, st
                 and (tool == "grounding-dino-swint" or os.environ.get("SATQUERY_ALLOW_MPS") != "1")
             )
         )
-        if tool in {"qwen2.5vl-3b", "grounding-dino-swint"} and requires_cuda:
+        if tool == COUNTING_TOOL and reason == "CUDA_UNAVAILABLE":
+            host_limits[tool] = str(entry["detail"])
+        elif tool in {"qwen2.5vl-3b", "grounding-dino-swint"} and requires_cuda:
             host_limits[tool] = "Requires CUDA"
         else:
             checks[capability] = {"available": bool(entry["available"]), "reason_code": reason}

@@ -5,7 +5,7 @@ Prefixes: `integ` = ~/sih2026-integ, `ben` = ~/sih2026-ben, `count` = ~/sih2026-
 ## The 5 most dangerous
 
 **1. Does your VQA actually look at the image?**
-On the preregistered RSVQA-LR test sample of 400 questions, 8-bit MLX B13 scored 73.25% macro on real images and 61.50% with a constant grey image. The paired gain was 11.75 percentage points (95% CI 7.50–16.00). Base scored 54.50% and train-majority 57.25%. The grey-image condition still gets many answers right, so question cues also contribute. Ask serves B13 on the Mac with `SATQUERY_VQA_MLX=1` and refuses counting.
+On the preregistered RSVQA-LR test sample of 400 questions, 8-bit MLX B13 scored 73.25% macro on real images and 61.50% with a constant grey image. The paired gain was 11.75 percentage points (95% CI 7.50–16.00). Base scored 54.50% and train-majority 57.25%. The grey-image condition still gets many answers right, so question cues also contribute. Ask serves B13 on the Mac with `SATQUERY_VQA_MLX=1`.
 [Fresh-test gate](../gates/VQA-MAC-FRESH-TEST.md) · [Fresh-test results](../../results/vqa-mac-fresh-test/REPORT.md) · [Mac integration](https://github.com/sohamsssssssssssssssss/sih2026/commit/1273a83ef58c8a4b6857ba1e24c560d3ede4f638)
 
 **2. Why didn't the Mac parity gate pass?**
@@ -35,8 +35,8 @@ Ask labels fallback imagery as cached and shows where it came from. Backups have
 Source: integ:data/fresh-backups/manifest.json; integ:backend/fresh_scenes.py; integ:`5a778ba`.
 
 **8. ISRO sensors are sub-metre; you work on 10 m Sentinel. How do you handle the resolution gap?**
-Ladder v2 degraded 200 LoveDA tiles from 0.3 m to 10 m and exposed a strong yes bias on the coarse building-presence rungs. The ladder is a proxy for resolution loss on those tiles. The DIOR counting evaluation lacked ground sample distance (GSD) annotations, so the counting resolution gate was untested. The Mac demo refuses counting.
-[Ladder v2 analysis](../../results/ladder-v2/ANALYSIS.md) · [Counting limitations](https://github.com/sohamsssssssssssssssss/sih2026/blob/1837259d18fe9e96aca2339160789dd3c9c73a50/results/count-dior/ANALYSIS.md#L85-L90) · [Counting refusal](../../core/gate.py#L78-L79)
+Ladder v2 degraded 200 LoveDA tiles from 0.3 m to 10 m and exposed a strong yes bias on the coarse building-presence rungs. The ladder is a proxy for resolution loss on those tiles.
+[Ladder v2 analysis](../../results/ladder-v2/ANALYSIS.md)
 
 **9. Have you tested on Cartosat, RISAT or any ISRO/SAC product?**
 No. No ISRO/SAC dataset evaluation is recorded. We would need authorised representative data and locked splits first.
@@ -79,8 +79,7 @@ No. The three India promotion attempts were preregistered. Attempt 3 added the s
 [Promotion decision](https://github.com/sohamsssssssssssssssss/sih2026/blob/2ed45bdfadd9c5767ecd6f78a9b6fbca3ad980c4/results/landcover-india-promotion/DECISION.md#attempt-3-decision-24-nov-2026) · [Registered G1–G4 protocol](https://github.com/sohamsssssssssssssssss/sih2026/blob/2ed45bdfadd9c5767ecd6f78a9b6fbca3ad980c4/docs/gates/LANDCOVER-INDIA-PROMOTION-ATTEMPT3.md) · [Flood decision](../plan/DECISIONS.md) · [Flood report](../../outputs/T07c-flood.md)
 
 **18. Can you count objects?**
-Not reliably. On a frozen 1,000-pair DIOR sample, Grounding DINO is right on 32.4% of counts, while always answering 0 scores 50.0%. Its MAE (1.53) is no better than always-0 (1.48). A presence gate on top also failed to beat always-0.
-Source: count:results/count-dior/ANALYSIS.md:7, :85; gate:results/count-dior/gate/GATE.md:3
+On 1,000 fresh DIOR test pairs, the counting adapter gets 73.5% exact against 31.8% for Grounding DINO and 50% for always-0, and passes the preregistered gate. Its main strength is recognising when a class is absent; on present objects it counts no better than base Qwen. Overall MAE is 1.823. On absent rows it correctly answers zero on 95.4%. On present rows exact accuracy is 51.6% versus 51.8% for base Qwen. Presence accuracy is 77.4%, and 10% of present-row replies are malformed. V1 failed the MAE check. Live inference requires a Linux NVIDIA CUDA host with bitsandbytes. [V2 report](https://github.com/sohamsssssssssssssssss/sih2026/blob/13c4989ea350774558a3082385a5bbe8e83b269a/results/counting/v2/REPORT.md) · [V1 FAIL](https://github.com/sohamsssssssssssssssss/sih2026/blob/13c4989ea350774558a3082385a5bbe8e83b269a/results/counting/v1/REPORT.md)
 
 ## Failure modes and trust
 

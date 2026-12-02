@@ -23,6 +23,15 @@
         }
       ]
     },
+    "qwen-counting-v2": {
+      "status": "validated",
+      "evidence_refs": [
+        {
+          "commit": "13c4989ea350774558a3082385a5bbe8e83b269a",
+          "results": "results/counting/v2/scores.json"
+        }
+      ]
+    },
     "grounding-dino-swint": {
       "status": "experimental_unvalidated",
       "evidence_refs": []

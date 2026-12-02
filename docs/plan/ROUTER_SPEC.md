@@ -132,10 +132,10 @@ missing_band removes B08; coarse_count sets Query.needs_gsd_m=1.
 | E16 | Have the buildings changed? | change_s2 | refuse:not_answerable |
 | E17 | Has the water extent expanded? | change_s1 | refuse:not_answerable |
 | E18 | Compare before and after the flooding. | change_joint_cloud | refuse:not_answerable |
-| E19 | How many cars are visible? | rgb | grounding-dino-swint |
+| E19 | How many cars are visible? | rgb | refuse:not_answerable |
 | E20 | Detect ships. | s2 | grounding-dino-swint |
 | E21 | Locate buildings. | rgb | grounding-dino-swint |
-| E22 | How many trees are visible? | s2 | grounding-dino-swint |
+| E22 | How many trees are visible? | s2 | refuse:not_answerable |
 | E23 | Describe this scene. | s2 | qwen2.5vl-3b |
 | E24 | What is visible in this image? | s2 | qwen2.5vl-3b |
 | E25 | Explain this pattern. | s2 | qwen2.5vl-3b |

@@ -20,7 +20,7 @@ Status: done | in_progress | pending | open | unknown. Gates are copied from MAS
 | T14 | Flood pack builder from Sen1Floods11 | done | task/T14-flood-pack @ df4a236 | Verified builder/manifest tests | Already merged in origin/main (b97e70b); pack stays external, licence unconfirmed |
 | T15 | Flood model vs Otsu per event | open | task/T15-flood-model (excluded) | Tiny-overfit/model gate unresolved | Not merged; no full-model validation claimed |
 | T16 | Indian flood before/after scenes | pending | — | Scenes in golden set with masks + areas | — |
-| T17 | Detector counting eval + thresholds | pending | — | DIOR baseline measured, resolution gate untested | DIOR lacked GSD annotations. Ask on Mac refuses counting. [DIOR baseline and limits](https://github.com/sohamsssssssssssssssss/sih2026/blob/1837259d18fe9e96aca2339160789dd3c9c73a50/results/count-dior/ANALYSIS.md#L85-L90) · [Counting refusal](../../core/gate.py#L78-L79) |
+| T17 | Object counting | validated on DIOR test | — | V2 PASS, V1 FAIL | Live inference requires Linux NVIDIA CUDA with bitsandbytes. [V2 report](https://github.com/sohamsssssssssssssssss/sih2026/blob/13c4989ea350774558a3082385a5bbe8e83b269a/results/counting/v2/REPORT.md) |
 | T18 | Change baseline + CDVQA adapter decision | done | task/T18-change-baseline @ 1d0cbaf | Change tool registered with honest status | Change QA disabled by decision 252ea5e; DECISIONS.md 18 Nov; core/tool_status.json `disabled` |
 | T19 | Verifier checks | pending | — | Agree + disagree test per check | — |
 | T20 | Calibration + conformal abstention | pending | — | Selective acc + coverage on held-out India | — |

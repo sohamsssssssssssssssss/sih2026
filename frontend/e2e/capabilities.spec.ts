@@ -20,6 +20,10 @@ test("capabilities renders every evidence row without external requests", async 
     await expect(list.getByRole("heading", { name: row.name, exact: true })).toBeVisible();
     await expect(list.locator(`a[href$="/${row.commit}/${row.evidence_path}"]`)).toBeVisible();
   }
+  const counting = list.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Counting", exact: true }) });
+  await expect(counting.getByText("Validated on DIOR test", { exact: true })).toBeVisible();
+  await expect(counting.getByText(/73\.5% exact.*95\.4%.*V1 failed/)).toBeVisible();
+  await expect(counting.getByText(/Counting is unavailable on this machine|Available on this host/)).toBeVisible();
   expect(external).toEqual([]);
   await page.screenshot({ path: process.env.SATQUERY_CAPABILITIES_SCREENSHOT ?? test.info().outputPath("capabilities.png"), fullPage: true });
 });

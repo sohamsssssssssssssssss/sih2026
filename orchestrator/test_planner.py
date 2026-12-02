@@ -48,7 +48,6 @@ def plan(
         "Is there a building in this image?",
         "Describe what is visible.",
         "Is flooding visible?",
-        "How many large buildings are visible?",
     ],
 )
 def test_ordinary_questions_default_to_single_image_vqa(question: str) -> None:
@@ -326,3 +325,19 @@ def test_explicit_capability_does_not_parse(monkeypatch) -> None:
     monkeypatch.setattr(planner, "parse_question", refuse)
     result = plan("Find all aircraft", capability=SINGLE_IMAGE_VQA)
     assert result.rule_id == "explicit_capability"
+
+
+def test_counting_plan_uses_adapter_even_with_grounding_selected(monkeypatch):
+    from core.counting import COUNTING_TOOL, COUNT_UNSUPPORTED_CLASS
+    from models.base import ModelReadiness
+    from models.counting import CountingModel
+
+    monkeypatch.setattr(CountingModel, "readiness", lambda _: ModelReadiness(True))
+    count = plan_request(PlanRequest("How many airplanes are visible?", ("scene",), requested_capability="grounding"))
+    assert (count.selected_capability, count.provider, count.executable) == ("counting", COUNTING_TOOL, True)
+    unknown = plan_request(PlanRequest("How many trees are there?", ("scene",)))
+    assert not unknown.executable and unknown.unavailable_reason == COUNT_UNSUPPORTED_CLASS
+    pair = plan_request(PlanRequest("How many ships?", ("before", "after")))
+    assert not pair.executable and pair.selected_capability == "counting"
+    temporal = plan_request(PlanRequest("How many ships appeared after the storm?", ("scene",), requested_capability="grounding"))
+    assert not temporal.executable and temporal.selected_capability == "counting"

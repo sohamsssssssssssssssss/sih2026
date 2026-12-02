@@ -20,6 +20,7 @@ services:
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
       SATQUERY_QWEN_MODEL_DIR: /models/qwen2.5-vl-3b-instruct
+      SATQUERY_COUNTING_ADAPTER_DIR: /models/counting-v2-adapter
       SATQUERY_GROUNDING_CHECKPOINT: /models/groundingdino_swint_ogc.pth
       # Grounding DINO's packaged config builds its text encoder from
       # "bert-base-uncased"; offline, transformers resolves it from this cache.

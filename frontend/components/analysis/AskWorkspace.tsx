@@ -27,7 +27,7 @@ const EXAMPLES: Example[] = [
 
 const CAPABILITY_LABELS: Record<string, string> = {
   landcover: "Land cover", flood: "Flood water", change_vqa: "Change QA", single_image_vqa: "Qwen visual QA",
-  grounding: "Grounding DINO", optical_sar: "Optical–SAR",
+  grounding: "Grounding DINO", counting: "Counting", optical_sar: "Optical–SAR",
 };
 const OUTCOME = { answered: "Answer", low_confidence: "Low confidence", refused: "Refused" };
 const field = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-cobalt";
@@ -75,7 +75,7 @@ export function AskCapabilities() {
             const state = hostLimit ? "Unavailable on this machine"
               : !cap.available || fault?.available === false ? "Unavailable"
               : tool?.status === "experimental_unvalidated" ? "Available" : "Supported · validated";
-            const reason = hostLimit ?? (fault?.available === false ? fault.reason_code : cap.reason);
+            const reason = cap.reason ?? hostLimit ?? (fault?.available === false ? fault.reason_code : undefined);
             return (
               <li key={cap.capability} className="py-3">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
@@ -152,7 +152,7 @@ function AskResult({ answer, trace, traceError, preview, fallback, previewError 
     : [];
   const water = answer.primary?.value.water_fraction;
   const vqaLabel = answer.primary?.tool === "vqa_b13_mlx" ? answer.primary.value.label : undefined;
-  const vqaRefusal = answer.evidence.some(({ summary }) => summary.policy === "vqa_unavailable");
+  const toolRefusal = answer.evidence.some(({ summary }) => summary.policy === "vqa_unavailable" || summary.policy === "counting");
   let summary = answer.text;
   if (answer.refusal_reason === "cloud") {
     const detail = typeof cloud?.observed === "number" && typeof cloud.threshold === "number"
@@ -160,7 +160,7 @@ function AskResult({ answer, trace, traceError, preview, fallback, previewError 
     summary = `Too cloudy to answer reliably${detail}.`;
   } else if (answer.refusal_reason === "not_answerable" && !answer.evidence.some((e) => e.summary.detail)) {
     summary = "This question can’t be answered from the available satellite imagery.";
-  } else if (answer.refusal_reason && !vqaRefusal) {
+  } else if (answer.refusal_reason && !toolRefusal) {
     summary = REFUSALS[answer.refusal_reason] ?? answer.text;
   } else if (scores.length > 0) {
     summary = `The model’s strongest land-cover signals were for ${scores.slice(0, 2).map(([name]) => classNameFor(name)).join(" and ")}.`;
@@ -172,7 +172,7 @@ function AskResult({ answer, trace, traceError, preview, fallback, previewError 
       <p className="text-lg font-semibold leading-relaxed">{summary}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <h2 className="mr-1 text-sm font-medium text-deepgray">{OUTCOME[answer.status]}</h2>
-        {label === "validated" && <span className={`${badge} border-green-300 bg-green-50 text-green-900`}>Validated</span>}
+        {label === "validated" && <span className={`${badge} border-green-300 bg-green-50 text-green-900`}>{answer.primary?.tool === "qwen-counting-v2" ? "Validated on DIOR test" : "Validated"}</span>}
         {label === "experimental_unvalidated" && <ExperimentalBadge />}
       </div>
       {typeof vqaLabel === "string" && <p className="mt-2 text-sm text-deepgray">{vqaLabel}</p>}

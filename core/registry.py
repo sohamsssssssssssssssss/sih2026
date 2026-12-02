@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
+from core.counting import COUNTING, COUNTING_TOOL
 from core.router import CHANGE_UNSUPPORTED, VQA_MLX
 from core.schema import Query, Scene, ToolResult, ToolStatus
 
@@ -31,6 +32,7 @@ CAPABILITY_TOOLS: dict[str, str] = {
     "flood": "flood-otsu",
     "single_image_vqa": "qwen2.5vl-3b",
     "grounding": "grounding-dino-swint",
+    COUNTING: COUNTING_TOOL,
     "change_vqa": "change-deterministic",
     "optical_sar": "optical-sar-deterministic",
 }
@@ -303,10 +305,11 @@ def capability_state(capability: str, *, registry: ToolRegistry | None = None) -
             "label": None,
         }
     maturity = tool.status.status
-    if tool_name == VQA_MLX and maturity != "disabled" and (reason := tool.unavailable_reason):
+    if tool_name in {VQA_MLX, COUNTING_TOOL} and maturity != "disabled" and (reason := tool.unavailable_reason):
         return {
-            "capability": capability, "tool": VQA_MLX, "registered": True,
-            "state": "UNAVAILABLE", "available": False, "label": "experimental", "reason": reason,
+            "capability": capability, "tool": tool_name, "registered": True,
+            "state": "UNAVAILABLE", "available": False,
+            "label": "experimental" if maturity == "experimental_unvalidated" else None, "reason": reason,
         }
     if maturity == "validated":
         state, label, available = "AVAILABLE", None, True

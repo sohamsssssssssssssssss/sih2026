@@ -12,6 +12,7 @@ the existing name-keyed registry, which remains the execution interface.
 from dataclasses import dataclass
 from threading import Lock
 
+from core.counting import COUNTING, COUNTING_TOOL
 from core.router import CHANGE_UNSUPPORTED
 from models.base import ModelReadiness
 
@@ -23,7 +24,7 @@ OPTICAL_SAR = "optical_sar"
 
 # Capabilities with at least one registered provider.
 IMPLEMENTED_CAPABILITIES: frozenset[str] = frozenset(
-    {SINGLE_IMAGE_VQA, GROUNDING, CHANGE_VQA, OPTICAL_SAR}
+    {SINGLE_IMAGE_VQA, GROUNDING, CHANGE_VQA, OPTICAL_SAR, COUNTING}
 )
 
 # Capabilities on the roadmap: known vocabulary, no provider, never resolvable.
@@ -35,6 +36,7 @@ KNOWN_CAPABILITIES: tuple[str, ...] = (
     GROUNDING,
     CHANGE_VQA,
     OPTICAL_SAR,
+    COUNTING,
 )
 
 
@@ -243,6 +245,9 @@ def register_default_providers() -> None:
             model_name="grounding-dino-swint",
         )
     )
+
+    model = get(COUNTING_TOOL)
+    register_provider(Provider(model.name, model.version, frozenset({COUNTING}), COUNTING_TOOL))
 
 
 register_default_providers()

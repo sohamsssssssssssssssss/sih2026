@@ -3,6 +3,7 @@
 import pytest
 
 from models.base import ModelReadiness
+from models.counting import CountingModel
 from models.change import ChangeModel
 from models.grounding_dino import GroundingDINOModel
 from models.optical_sar import OpticalSARModel
@@ -21,6 +22,7 @@ def isolated_execution_trace(tmp_path, monkeypatch):
 def ready_providers(monkeypatch):
     """Tests that exercise routing provide explicit ready model doubles."""
     monkeypatch.setattr(QwenVLModel, "readiness", lambda _: ModelReadiness(True))
+    monkeypatch.setattr(CountingModel, "readiness", lambda _: ModelReadiness(True))
     monkeypatch.setattr(GroundingDINOModel, "readiness", lambda _: ModelReadiness(True))
     monkeypatch.setattr(OpticalSARModel, "readiness", lambda _: ModelReadiness(True))
     monkeypatch.setattr(ChangeModel, "readiness", lambda _: ModelReadiness(True))

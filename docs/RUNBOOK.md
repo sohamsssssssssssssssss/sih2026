@@ -31,3 +31,9 @@ See the [fresh-test gate](gates/VQA-MAC-FRESH-TEST.md) and [measurements](../res
 On the demo Mac, the Next.js server's median RSS was **386.9 MiB in dev** and **117.2 MiB in production**. Each mode was started separately with the Mac VQA worker off. After the launcher reported readiness, the measurement made five `/ask` HTTP requests one second apart and read `ps -o rss=` for the listener on port 3000 after each request. This measured the frontend process alone. [RSS samples and verification](plan/INTEGRATION_LOG.md#22-nov-2026--stage-1-smoke-and-production-demo)
 
 With the demo stopped and Google Chrome installed, run `SATQUERY_VQA_MLX=1 npm --prefix frontend run test:e2e` to exercise the production launcher. Run `SATQUERY_OFFLINE=1 npm --prefix frontend run test:e2e -- --grep "offline fallback"` for the separate offline case.
+
+## Serve Counting V2
+
+Run the backend on a Linux NVIDIA CUDA host with the [GPU dependencies](../deploy/requirements-gpu.txt). Use the pinned Qwen base files from the private Kaggle input `sohamssssss/satquery-qwen-pinned` and the complete sealed final `adapter/` directory from Kaggle run `notebook714b8d99bb`. Keep both outside Git and mount them read-only if using a container.
+
+Set `SATQUERY_QWEN_MODEL_DIR` to the base directory and `SATQUERY_COUNTING_ADAPTER_DIR` to the adapter directory containing `ARTIFACT.json`. For the GPU Compose setup, place the final adapter directory at `counting-v2-adapter/` under the mounted models root. Start the backend and check Counting on Capabilities. On an optical image, ask “How many ships are in this image?” A malformed reply produces “No answer”. The Mac reports the CUDA requirement and can still serve its other capabilities.
