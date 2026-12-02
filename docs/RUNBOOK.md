@@ -53,7 +53,7 @@ Keep these inputs outside Git. Paths are examples and can be changed by environm
 | Grounding eval | `~/Datasets/satquery-grounding-v1/satquery-grounding-baseline-pack.zip` or the extracted pack directory with its original `MANIFEST.json`, `items.jsonl`, and images. Pass the frozen Kaggle `grounding-adapter-eval/adapter-eval.jsonl` as the reference. |
 | Counting eval | Frozen private `eval-v2.jsonl` from `sohamssssss/satquery-counting-v2-rows` and `counting-v2-eval/adapter-real.jsonl` from the Kaggle eval. For images, pass the pinned original `DIOR-VOC.zip` (SHA-256 `7a386a56ba815333627d89d3b8b372d1af2a07b78955c017530ec62b7f1e0540`) or the exact frozen V2 `counting-pack.tar` (SHA-256 `035adab38dd1a1a3ebba097f38351f282ae7c6a0b751b3bcd8d9477b5f3cb53b`). Optionally pass an extracted JPEG directory with `--counting-folder` for byte comparison. |
 
-On the Mac, use a Python environment with PyTorch MPS, Transformers, PEFT, Accelerate, Safetensors and Pillow. The completed parity report records the tested versions. Run with both adapters preloaded to measure shared memory:
+On the Mac, use a Python environment with PyTorch MPS, Transformers, PEFT, Accelerate, Safetensors and Pillow. The completed parity report records the tested versions. Stop the demo before measuring, then run with both adapters preloaded to measure shared memory:
 
 ```bash
 export SATQUERY_QWEN_MODEL_DIR="$HOME/Models/qwen2.5-vl-3b-pinned"

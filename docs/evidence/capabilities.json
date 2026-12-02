@@ -44,7 +44,7 @@
   {
     "name": "Grounding",
     "status": "validated",
-    "why": "Grounding V1 passed the preregistered Kaggle gate on DIOR-RSVG and VRSBench. The Mac runtime requires its own offline parity PASS.",
+    "why": "Grounding V1 passed the preregistered Kaggle gate on DIOR-RSVG and VRSBench. Grounding also passed the preregistered offline Mac parity check.",
     "evidence_path": "results/grounding/adapter/REPORT.md",
     "commit": "f1fa7ec2f71046c3ba937c95c381e03cd0f5a32b"
   },

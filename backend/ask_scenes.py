@@ -202,7 +202,7 @@ class SceneStore:
     def photo(self, data, modality):
         try:
             with Image.open(BytesIO(data)) as image:
-                if image.width * image.height > MAX_RASTER_PIXELS or image.n_frames != 1:
+                if image.width * image.height > MAX_RASTER_PIXELS or getattr(image, "n_frames", 1) != 1:
                     raise InvalidImageUpload("Upload a single image within the pixel limit.")
                 image.load()
                 channels = len(image.getbands())

@@ -64,13 +64,14 @@ def upload(client,data=None):
     return response.json()['upload_id']
 
 
-def upload_photo(client, mode="RGB", modality="unknown"):
+def upload_photo(client, mode="RGB", modality="unknown", image_format="PNG"):
     from io import BytesIO
     from PIL import Image
 
     data = BytesIO()
-    Image.new(mode, (8, 8)).save(data, format="PNG")
-    response = client.post("/scenes", data={"modality": modality}, files={"file": ("synthetic.png", data.getvalue(), "image/png")})
+    Image.new(mode, (8, 8)).save(data, format=image_format)
+    mime = f"image/{image_format.lower()}"
+    response = client.post("/scenes", data={"modality": modality}, files={"file": ("synthetic", data.getvalue(), mime)})
     assert response.status_code == 201, response.text
     return response.json()["upload_id"]
 
@@ -642,7 +643,7 @@ def test_mac_grounding_routes_to_sealed_adapter_and_refuses_sar(api, monkeypatch
     prediction = Mock(return_value="[10,20,300,400]")
     monkeypatch.setattr(grounding_adapter.SHARED_MPS, "predict", prediction)
     question = "Locate the ship."  # The registered template receives the expression.
-    result = ask(client, upload_photo(client, modality="aerial"), question).json()
+    result = ask(client, upload_photo(client, modality="aerial", image_format="JPEG"), question).json()
     assert result["primary"]["tool"] == tool.name
     assert prediction.call_args.args[:1] == ("grounding",)
     assert prediction.call_args.args[3] == 64
