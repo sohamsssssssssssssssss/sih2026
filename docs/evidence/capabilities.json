@@ -37,7 +37,7 @@
   {
     "name": "Counting",
     "status": "validated",
-    "why": "On 1,000 fresh DIOR test pairs, the counting adapter gets 73.5% exact against 31.8% for Grounding DINO and 50% for always-0, and passes the preregistered gate. Its main strength is recognising when a class is absent; on present objects it counts no better than base Qwen. Overall MAE is 1.823. On absent rows it correctly answers zero on 95.4%. On present rows exact accuracy is 51.6% versus 51.8% for base Qwen. Presence accuracy is 77.4%, and 10% of present-row replies are malformed. V1 failed the MAE check.",
+    "why": "On 1,000 fresh DIOR test pairs, the counting adapter gets 73.5% exact against 31.8% for Grounding DINO and 50% for always-0, and passes the preregistered gate. Its main strength is recognising when a class is absent; on present objects it counts no better than base Qwen. Overall MAE is 1.823. On absent rows it correctly answers zero on 95.4%. On present rows exact accuracy is 51.6% versus 51.8% for base Qwen. Presence accuracy is 77.4%, and 10% of present-row replies are malformed. V1 failed the MAE check. Offline Mac parity FAIL with 85.0% reply agreement on 200 rows, 74.5% Mac exact accuracy and 70.5% Kaggle exact accuracy. The shared-base switch probe averaged 1.45 s counting, 2.09 s grounding and 3.55 s ordinary VQA mean latency. Peak MPS driver allocation was 8.60 GiB, process peak RSS was 3.48 GiB, and minimum system headroom was 0.83 GiB.",
     "evidence_path": "results/counting/v2/REPORT.md",
     "commit": "13c4989ea350774558a3082385a5bbe8e83b269a"
   },
