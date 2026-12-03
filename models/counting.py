@@ -14,6 +14,7 @@ from models import mac_adapters
 from models.mac_adapters import sha256_file, verify_files
 from models.artifacts import validate_artifact
 from models.base import Model, ModelReadiness
+from models.grounding_adapter import TRAINED_SIZE
 
 BASE_REVISION = mac_adapters.BASE_REVISION
 ADAPTER_SHA = mac_adapters.ADAPTERS["counting"].weight
@@ -109,6 +110,10 @@ class CountingModel(Model):
                 return {"answer": INPUT_REFUSAL, "evidence": []}
             rgb = source.mode == "RGB"
             image = source.convert("RGB")
+        # Like grounding, replies drift with input size (40/200 parity rows changed at 1024);
+        # V2 and V2-Mac were validated on native 800x800 DIOR tiles, which pass through untouched.
+        if image.size != TRAINED_SIZE:
+            image = image.resize(TRAINED_SIZE, Image.BICUBIC)
         domain = domain_label(rgb=rgb, declared_aerial=declared_aerial, tested=category_for(question) is not None)
         prompt = count_prompt(category)
         if sys.platform == "darwin":

@@ -109,3 +109,16 @@ With C2 the soak minimum is 1.61 GiB, which is still below 3 GiB. The run had ot
 | F. Cap the allocator with `PYTORCH_MPS_HIGH_WATERMARK_RATIO` | Bounds the driver. Outputs are unchanged when a request fits. | Environment only | Not a model change, but a request that exceeds the cap fails with an MPS OOM instead of swapping. Run the soak at the chosen cap and require 30/30 answers. Not recommended for the finale without that run. |
 
 Recommendation, in order: (1) the fresh-restart soak, (2) if still short, option C. It reuses the 8-bit base already pinned for B13 and recovers the most memory with the least new code. It needs two new gates, so it isn't for finale week.
+
+## Counting input size
+
+Grounding boxes drift with input size, so grounding inputs are resized to 800x800 (bd6e13b). The same check for the counting adapter, with the sealed adapter on the shared MPS runtime and BICUBIC resizing:
+
+| Input | Result against the native 800x800 reply |
+| --- | --- |
+| 07272.jpg (native 800x800) resized to 512x512, 1024x1024, 1200x800 and 800x1200 | Unchanged: `1` ship at every size |
+| All 200 frozen counting parity rows (all native 800x800) resized to 1024x1024 | **40/200 replies changed**: 37/100 present rows and 3/100 absent rows. Exact accuracy moved from 54 to 57 on present rows and from 95 to 92 on absent rows. |
+
+Counting replies depend on input size, and V2 and V2-Mac were validated only on native 800x800 DIOR tiles. Counting now applies the same 800x800 resize as grounding before inference (`models/counting.py`). 800x800 inputs pass through untouched. A full identity rerun after the change was byte-identical to the pre-change reference on all 400 parity replies and the three soak answers, so the V2-Mac evidence still applies. New tests cover 512, 1024, 1200x800 and 800x1200 inputs reaching the model as 800x800, and an 800x800 input reaching it byte-for-byte unchanged.
+
+The change makes non-800 uploads match the validated frame. It does not validate other sizes: accuracy on a downscaled 1,254 px upload, for example, was not measured.

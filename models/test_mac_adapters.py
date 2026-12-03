@@ -173,3 +173,25 @@ def test_grounding_feeds_model_the_trained_800_frame(tmp_path, monkeypatch, size
     out = ga.GroundingAdapter().infer([path], "ship")
     assert seen == [(800, 800)]
     assert out["evidence"][1]["coordinates"] == [.1, .2, .3, .4]
+
+
+@pytest.mark.parametrize("size", [(800, 800), (512, 512), (1024, 1024), (1200, 800), (800, 1200)])
+def test_counting_feeds_model_the_validated_800_frame(tmp_path, monkeypatch, size):
+    from PIL import Image
+    from models import counting
+
+    seen = []
+    def predict(task, images, *args, **kwargs):
+        seen.append(images[0])
+        return "3"
+    monkeypatch.setattr(counting.sys, "platform", "darwin")
+    monkeypatch.setattr(counting.mac_adapters.SHARED_MPS, "predict", predict)
+    monkeypatch.setattr(counting.CountingModel, "readiness", lambda self: SimpleNamespace(available=True))
+    path = tmp_path / "x.png"
+    Image.new("RGB", size, (10, 20, 30)).save(path)
+    out = counting.CountingModel().infer([str(path)], "How many ships are in this image?")
+    assert [image.size for image in seen] == [(800, 800)]
+    assert out["count"] == 3
+    if size == (800, 800):  # V2-Mac inputs reach the model byte-for-byte unchanged
+        with Image.open(path) as original:
+            assert seen[0].tobytes() == original.convert("RGB").tobytes()
