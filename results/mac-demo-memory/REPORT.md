@@ -122,3 +122,21 @@ Grounding boxes drift with input size, so grounding inputs are resized to 800x80
 Counting replies depend on input size, and V2 and V2-Mac were validated only on native 800x800 DIOR tiles. Counting now applies the same 800x800 resize as grounding before inference (`models/counting.py`). 800x800 inputs pass through untouched. A full identity rerun after the change was byte-identical to the pre-change reference on all 400 parity replies and the three soak answers, so the V2-Mac evidence still applies. New tests cover 512, 1024, 1200x800 and 800x1200 inputs reaching the model as 800x800, and an 800x800 input reaching it byte-for-byte unchanged.
 
 The change makes non-800 uploads match the validated frame. It does not validate other sizes: accuracy on a downscaled 1,254 px upload, for example, was not measured.
+
+## End-to-end demo check
+
+`make demo-check` (or `.venv/bin/python -m eval.demo_check`) runs against the live servers. It calls the backend API directly and checks the frontend `/ask` page. Each item prints PASS, FAIL or INFO, and the command exits non-zero on any FAIL. Run on 4 Dec 2026 with `SATQUERY_MAC_ADAPTERS=1 SATQUERY_VQA_MLX=0 bash scripts/run-demo.sh`:
+
+| Item | Asserted | Observed |
+| --- | --- | --- |
+| Frontend `/ask` | HTTP 200 | PASS |
+| Capabilities | counting and grounding available | PASS |
+| Counting, 07272.jpg uploaded as optical aerial | `qwen-counting-v2`, `N (class)` format, label validated domain | PASS: `1 (ship)`, validated domain |
+| Grounding, "Locate a yellow ship." | `qwen-grounding-v1`, one ordered box inside [0, 1], a domain label | PASS: [0.274, 0.168, 0.695, 0.832], outside tested domain, unverified ("a yellow ship" is not in the frozen Grounding V1 vocabulary) |
+| Yes/no VQA | `qwen2.5vl-3b` or `vqa_b13_mlx`, `Yes, N` or `No` | PASS: `Yes, 1` |
+| 07272.jpg uploaded as SAR | refused with the optical-only message, no tool answer | PASS |
+| `tests/fixtures/punjab-s2.tif` (4 bands) | refused with the optical-only message | PASS |
+| Non-DIOR LoveDA PNG uploaded as "Unknown or other image" | counting route and format, label outside tested domain, unverified | PASS: `0 (vehicle)`, unverified |
+| Same LoveDA PNG uploaded as "Optical aerial or satellite image" | recorded only | **validated domain** |
+
+The last row is expected under the documented rules, which trust the uploader's declaration and use no learned domain detector. It also means a non-DIOR image declared optical aerial is shown as "validated domain". On stage, upload non-DIOR images as "Unknown or other image".

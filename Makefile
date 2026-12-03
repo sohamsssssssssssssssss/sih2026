@@ -1,4 +1,4 @@
-.PHONY: api frontend test docker-cpu docker-gpu deploy-smoke docker-down
+.PHONY: api frontend test demo-check docker-cpu docker-gpu deploy-smoke docker-down
 
 api:
 	backend/.venv/bin/uvicorn backend.main:app --reload --port 8000
@@ -9,6 +9,10 @@ frontend:
 test:
 	python3 -m pytest backend/test_api.py -q
 	cd frontend && npm run build
+
+# With the demo servers up (docs/RUNBOOK.md): PASS/FAIL per finale item.
+demo-check:
+	.venv/bin/python -m eval.demo_check
 
 # --- Docker deployment (docs/deploy.md) -------------------------------------
 # One public URL through Caddy: /api/* -> backend, everything else -> frontend.
