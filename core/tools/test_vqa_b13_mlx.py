@@ -6,6 +6,7 @@ import pytest
 
 from core.schema import Query
 from core.tools.vqa_b13_mlx import B13MLXTool, UNAVAILABLE, VQAWorker
+from core.tools.base import yes_no_answer
 
 
 def test_tool_returns_worker_answer_and_surfaces_failure(tmp_path):
@@ -19,6 +20,36 @@ def test_tool_returns_worker_answer_and_surfaces_failure(tmp_path):
     worker.ask.assert_called_once_with(str(image.resolve()), query.text)
     worker.ask.side_effect = RuntimeError(UNAVAILABLE)
     assert tool.run(None, query, image).value["error"] == UNAVAILABLE
+
+
+def test_yes_no_question_never_answers_with_a_bare_number():
+    q = "Are there boats visible in the image?"
+    assert yes_no_answer(q, "1") == "Yes, 1"
+    assert yes_no_answer(q, "0") == "No"
+    assert yes_no_answer("Is there a road?", " 12\n") == "Yes, 12"
+    assert yes_no_answer(q, "yes") == "yes"
+    assert yes_no_answer("How many boats?", "3") == "3"
+    assert yes_no_answer("Is the area rural?", "rural") == "rural"
+    assert yes_no_answer("Is the ship longer than 200 m?", "250") == "250"
+    assert yes_no_answer("Can you see any ships?", "0") == "No"
+
+
+def test_tool_applies_yes_no_to_worker_number(tmp_path):
+    worker = Mock(ready=True)
+    worker.ask.return_value = "1"
+    query = Query(text="Are there boats visible in the image?", qtype="presence")
+    assert B13MLXTool(worker).run(None, query, tmp_path / "s.png").value["answer"] == "Yes, 1"
+
+
+def test_fallback_vlm_applies_yes_no_to_number(tmp_path, monkeypatch):
+    from core.tools.qwen_vl import QwenVLTool
+    model = Mock()
+    model.infer.return_value = {"answer": "1"}
+    monkeypatch.setattr("orchestrator.registry.get", lambda name: model)
+    image = tmp_path / "s.png"
+    image.write_bytes(b"")
+    query = Query(text="Are there boats visible in the image?", qtype="presence")
+    assert QwenVLTool().run(None, query, (str(image),)).value["answer"] == "Yes, 1"
 
 
 def test_missing_worker_closes_its_socket(monkeypatch):

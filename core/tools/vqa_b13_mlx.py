@@ -11,7 +11,7 @@ import time
 from core.registry import ROOT, ToolNeeds
 from core.router import VQA_MLX
 from core.schema import Evidence, ToolResult
-from core.tools.base import BaseTool, materialize_paths
+from core.tools.base import BaseTool, materialize_paths, yes_no_answer
 
 MODEL_REV = "66285546d2b821cf421d4f5eb2576359d3770cd3"
 ADAPTER_SHA = "7f0b1ebc84106b485784e9a45a96e624dc31a1f7698b76efac174f1db86e393a"
@@ -109,7 +109,7 @@ class B13MLXTool(BaseTool):
                 answer = self.worker.ask(str(Path(paths[0]).resolve()), query.text)
         except (OSError, RuntimeError) as error:
             return self.error_result(error, started)
-        result = self._result(started, {"answer": answer, "label": LABEL}, evidence=(
+        result = self._result(started, {"answer": yes_no_answer(query.text, answer), "label": LABEL}, evidence=(
             Evidence(kind="text", summary={"label": LABEL, "model_revision": MODEL_REV,
                                            "adapter_sha256": ADAPTER_SHA, "runtime": "8-bit MLX"}),
         ))
