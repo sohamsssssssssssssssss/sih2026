@@ -1,5 +1,24 @@
 # SatQuery Mac demo runbook
 
+**Always run Python as `.venv/bin/python` from the checkout.** Never use the system `python3`: it is a different interpreter (3.14) without the pinned packages, and tests and tools quietly behave differently under it.
+
+## Finale morning
+
+1. Restart the Mac. Don't open Codex, Antigravity, Claude Desktop, Spotify, Docker/OrbStack, Ollama or other agent sessions. Keep only Terminal and one browser.
+2. In Terminal, check that ports 3000 and 8000 are free, then start the demo in the shared profile:
+
+   ```bash
+   cd ~/sih2026-integ
+   export SATQUERY_QWEN_MODEL_DIR="$HOME/Models/qwen2.5-vl-3b-pinned"
+   export SATQUERY_GROUNDING_ADAPTER_DIR="$HOME/Downloads/grounding-train/adapter"
+   export SATQUERY_COUNTING_ADAPTER_DIR="$HOME/Downloads/counting-train/adapter"
+   SATQUERY_MAC_ADAPTERS=1 SATQUERY_VQA_MLX=0 SATQUERY_OFFLINE=1 bash scripts/run-demo.sh
+   ```
+
+3. In a second Terminal window, run `cd ~/sih2026-integ && make demo-check`. Every item must print PASS and the last line must read `ALL PASS`. The first question loads the 7.5 GB base, so the check takes about a minute. It also warms the model, so the first question on stage is fast.
+4. Open one browser tab at [Ask](http://127.0.0.1:3000/ask) and nothing else.
+5. When uploading, choose **Optical aerial or satellite image** only for DIOR-style optical tiles. For any other image, choose **Unknown or other image**. Domain labels follow that declaration (see End-to-end demo check below).
+
 ## DEMO SETUP
 
 Quit Antigravity, Claude Desktop, OpenCode, VS Code, Cursor, Windsurf, other agent sessions, Docker/OrbStack, Ollama, and extra applications. Keep Terminal or iTerm, Finder, and one browser. The controlling terminal session may have claude-mem helpers. Record those helpers during a memory check.
@@ -74,7 +93,46 @@ Use `--task grounding` or `--task counting` with only that task’s arguments fo
 
 In Ask, choose the input type when uploading an image. The rules mark an answer **validated domain** when the image has three native RGB channels, the uploader identifies it as optical aerial or satellite imagery, and the requested DIOR class or normalized Grounding V1 expression is in the frozen evaluation vocabulary. Other accepted inputs are **outside tested domain, unverified**. SAR and inputs with extra spectral bands are refused. The rules rely on input format and uploader declaration. They use no learned imagery classifier.
 
+## Automated memory soak
+
+`eval.mac_demo_soak` runs the 30-question soak below with no clicking. It records available memory before any server starts, starts the instrumented backend and the production frontend, and drives one headless Chrome tab. It records each question's latency, answer, tool and memory, then stops both servers. Stop the demo before running it, and build the frontend first (next section):
+
+```bash
+cd ~/sih2026-integ
+export SATQUERY_QWEN_MODEL_DIR="$HOME/Models/qwen2.5-vl-3b-pinned"
+export SATQUERY_GROUNDING_ADAPTER_DIR="$HOME/Downloads/grounding-train/adapter"
+export SATQUERY_COUNTING_ADAPTER_DIR="$HOME/Downloads/counting-train/adapter"
+.venv/bin/python -m eval.mac_demo_soak --output-dir "$(mktemp -d /private/tmp/satquery-soak.XXXXXX)/run"
+```
+
+It prints the aggregate summary and writes `soak.json` and `samples.jsonl`. It exits non-zero unless all 30 answers come from the expected tools.
+
+Measured 3–4 Dec 2026 with other desktop apps still open, so the numbers are pessimistic. [Full report](../results/mac-demo-memory/REPORT.md).
+
+| | Before (80a2b0a) | Now |
+| --- | ---: | ---: |
+| Minimum available | 1.32 GiB | 1.61 GiB |
+| MPS driver, peak during a request | 8.60 GiB | 8.59 GiB |
+| MPS driver, idle between requests | 8.55 GiB | 7.46 GiB |
+| Backend RSS, cold load / warm | 3.96 / 0.55 GiB | 4.79 / 0.58 GiB |
+| Warm latency: counting / grounding / VQA | 1.52 / 2.59 / 1.47 s | 1.57 / 2.61 / 1.50 s |
+
+The fp16 weights hold 7.05 GiB, and a request needs up to ~1.5 GiB more. Getting further below that requires output-changing options that need new gates (listed in the report). Repeat the soak after a fresh restart with apps closed before deciding on any of them.
+
+## End-to-end demo check
+
+With the demo servers running, `make demo-check` (`.venv/bin/python -m eval.demo_check`) asks fixed questions on the repo's demo scenes and prints PASS/FAIL for:
+
+- counting, grounding (box inside the image) and yes/no VQA on `data/demo/grounding/07272.jpg`
+- the refusal of 07272.jpg uploaded as SAR and of the 4-band `tests/fixtures/punjab-s2.tif`
+- the "outside tested domain, unverified" label on a non-DIOR LoveDA image uploaded as "Unknown or other image"
+
+It also records, as INFO, that the same LoveDA image declared optical aerial gets "validated domain". The label follows the uploader's declaration.
+
 ## Measure memory after a fresh restart
+
+The automated soak above replaces the two-window manual procedure in this section. Use the manual procedure only if headless Chrome is unavailable.
+
 
 Build the frontend before restarting so the build does not affect the measurement:
 
