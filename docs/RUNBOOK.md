@@ -36,11 +36,11 @@ With the demo stopped and Google Chrome installed, run `SATQUERY_VQA_MLX=1 npm -
 
 Run the backend on a Linux NVIDIA CUDA host with the [GPU dependencies](../deploy/requirements-gpu.txt). Use the pinned Qwen base files from the private Kaggle input `sohamssssss/satquery-qwen-pinned` and the complete sealed final `adapter/` directory from Kaggle run `notebook714b8d99bb`. Keep both outside Git and mount them read-only if using a container.
 
-Set `SATQUERY_QWEN_MODEL_DIR` to the base directory and `SATQUERY_COUNTING_ADAPTER_DIR` to the adapter directory containing `ARTIFACT.json`. For the GPU Compose setup, place the final adapter directory at `counting-v2-adapter/` under the mounted models root. Start the backend and check Counting on Capabilities. On an optical image, ask “How many ships are in this image?” A malformed reply produces “No answer”. Counting failed Mac parity and remains unavailable live on the Mac. [Mac parity and shared memory](../results/mac-adapter-parity/REPORT.md).
+Set `SATQUERY_QWEN_MODEL_DIR` to the base directory and `SATQUERY_COUNTING_ADAPTER_DIR` to the adapter directory containing `ARTIFACT.json`. For the GPU Compose setup, place the final adapter directory at `counting-v2-adapter/` under the mounted models root. Start the backend and check Counting on Capabilities. On an optical image, ask “How many ships are in this image?” A malformed reply produces “No answer”. Live counting is available with the matching offline Apple MPS profile. Mac config, validated on DIOR test (V2-Mac), passed all four checks at 75.2% exact on the reused 1,000-row sample. The Mac-to-Kaggle parity decision remains FAIL. [V2-Mac report](../results/counting/v2-mac/REPORT.md) · [Mac parity and shared memory](../results/mac-adapter-parity/REPORT.md).
 
 ## Offline Mac grounding and counting parity
 
-Use the [preregistered decision rules](gates/MAC-ADAPTER-PARITY.md). The harness opens the same sealed adapters and shared FP16 MPS provider as the app, with no bitsandbytes and with CPU fallback disabled. It emits an aggregate report only. The app enables each adapter only after its PASS appears in `results/mac-adapter-parity/REPORT.json` for the same artifact pins, platform and runtime versions.
+Use the [preregistered decision rules](gates/MAC-ADAPTER-PARITY.md). The harness opens the same sealed adapters and shared FP16 MPS provider as the app, with no bitsandbytes and with CPU fallback disabled. It emits an aggregate report only. The app checks grounding against the PASS in `results/mac-adapter-parity/REPORT.json` and counting against the sealed independent PASS in `results/counting/v2-mac/scores.json`. Live use requires matching artifacts, platform and runtime versions.
 
 Keep these inputs outside Git. Paths are examples and can be changed by environment variables or arguments.
 
@@ -80,7 +80,7 @@ Build the frontend before restarting so the build does not affect the measuremen
 
 ```bash
 cd ~/sih2026-integ
-NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 npm --prefix frontend run build
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 npm --prefix frontend run build -- --webpack
 ```
 
 After restarting, leave Codex and other applications closed. Use Terminal to start the production frontend and the instrumented Ask backend. Open just one browser tab once both servers are ready. In the first Terminal window, run:

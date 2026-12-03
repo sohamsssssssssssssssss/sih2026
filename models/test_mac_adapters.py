@@ -121,6 +121,31 @@ def test_parity_pairs_keep_missing_and_malformed_rows():
     assert sum(row["count"] for row in chosen) == 100 and len(chosen) == 200
 
 
+def test_independent_counting_release_requires_report_and_matching_runtime(tmp_path, monkeypatch):
+    scores = tmp_path / "scores.json"
+    payload = mps.COUNTING_MAC_SCORES.read_bytes()
+    scores.write_bytes(payload)
+    result = json.loads(payload)
+    monkeypatch.setattr(mps, "COUNTING_MAC_SCORES", scores)
+    monkeypatch.setattr(mps, "fingerprint", lambda: result["qwen"]["runtime"])
+    monkeypatch.setattr(mps, "live_approved", lambda task: False)
+    monkeypatch.setenv(mps.MPS_ENV, "1")
+    monkeypatch.setenv(mps.BASE_ENV, str(tmp_path))
+    monkeypatch.setattr(mps, "checked_adapter", lambda task: tmp_path)
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(
+        backends=SimpleNamespace(mps=SimpleNamespace(is_available=lambda: True))))
+
+    assert mps.mps_readiness("counting").available
+    assert not mps.mps_readiness("grounding").available
+    scores.write_bytes(payload + b" ")
+    assert not mps.mps_readiness("counting").available
+    scores.write_bytes(payload)
+    monkeypatch.setattr(mps, "fingerprint", lambda: {"runtime": "different"})
+    assert not mps.mps_readiness("counting").available
+    monkeypatch.setattr(mps, "fingerprint", Mock(side_effect=ImportError("dependency unavailable")))
+    assert not mps.mps_readiness("counting").available
+
+
 def test_rule_based_domain_and_optical_input():
     assert domain_label(rgb=True, declared_aerial=True, tested=True) == VALIDATED
     assert domain_label(rgb=True, declared_aerial=False, tested=True) == UNVERIFIED

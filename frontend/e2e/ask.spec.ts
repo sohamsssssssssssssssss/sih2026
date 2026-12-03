@@ -60,7 +60,7 @@ async function askAt(page: Page, { place, start, end, sensor = "S2" }: {
   return page.getByRole("region", { name: "Result", exact: true });
 }
 
-test("Mac VQA answers presence while counting reports the CUDA requirement", async ({ page }) => {
+test("B13 Mac VQA answers presence and counting requests the shared MPS profile", async ({ page }) => {
   test.skip(process.env.SATQUERY_VQA_MLX !== "1", "Enable the pinned Mac VQA worker");
   await page.goto("/ask");
   await page.getByLabel("Upload image").setInputFiles(resolve("../tests/fixtures/punjab-s2.tif"));
@@ -75,12 +75,12 @@ test("Mac VQA answers presence while counting reports the CUDA requirement", asy
   const answer = await (await response).json();
   expect(answer.primary?.tool).toBe("vqa_b13_mlx");
   expect(answer.primary.value.answer.trim()).toMatch(/^(yes|no)$/i);
-  await expect(result.getByText(/RSVQA-LR fresh test \(n=400\): B13 73\.25%/)).toBeVisible();
+  await expect(result.getByRole("paragraph").filter({ hasText: /RSVQA-LR fresh test \(n=400\): B13 73\.25%/ })).toBeVisible();
   await page.getByLabel("Upload image").setInputFiles(resolve("../data/demo/grounding/07272.jpg"));
   await expect(page.getByRole("combobox", { name: "Scene", exact: true })).toHaveValue(/^upload_/);
   await question.fill("How many ships are there?");
   await submit.click();
-  await expect(result.getByText("Unavailable live; Kaggle-validated results only. Mac parity PASS is required.", { exact: true }).first()).toBeVisible();
+  await expect(result.getByText("Unavailable live; Kaggle-validated results only. Enable the offline Apple MPS profile.", { exact: true }).first()).toBeVisible();
 });
 
 test("counting reports an unavailable host without showing a number", async ({ page, request }) => {

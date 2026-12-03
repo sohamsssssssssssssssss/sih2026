@@ -12,6 +12,8 @@ BASE_REVISION = "66285546d2b821cf421d4f5eb2576359d3770cd3"
 ROOT = Path(__file__).resolve().parents[1]
 BASE_PINS = ROOT / "configs/counting_qwen_hashes.json"
 REPORT = ROOT / "results/mac-adapter-parity/REPORT.json"
+COUNTING_MAC_SCORES = ROOT / "results/counting/v2-mac/scores.json"
+COUNTING_MAC_SCORES_SHA = "b7ac979fd5df3c27a1f622433a48f3c4f13e546d62d3b2172ee675acea7f9e13"
 PREREGISTRATION = "ce9e673"
 UNAVAILABLE = "Unavailable live; Kaggle-validated results only"
 BASE_ENV = "SATQUERY_QWEN_MODEL_DIR"
@@ -105,6 +107,21 @@ def live_approved(task: str) -> bool:
         return False
 
 
+def counting_mac_approved() -> bool:
+    try:
+        payload = COUNTING_MAC_SCORES.read_bytes()
+        if sha256(payload).hexdigest() != COUNTING_MAC_SCORES_SHA:
+            return False
+        result = json.loads(payload)
+        provenance = result["provenance"]
+        adapter = ADAPTERS["counting"]
+        return (result["verdict"] == "PASS" and result["qwen"]["runtime"] == fingerprint()
+                and provenance["adapter_weight_sha256"] == adapter.weight
+                and provenance["adapter_receipt_sha256"] == adapter.receipt)
+    except (ImportError, OSError, KeyError, ValueError, TypeError):
+        return False
+
+
 def checked_adapter(task: str) -> Path:
     spec = ADAPTERS[task]
     path = artifact_dir(spec.env)
@@ -115,7 +132,12 @@ def checked_adapter(task: str) -> Path:
 def mps_readiness(task: str | None = None):
     from models.base import ModelReadiness
 
-    if not enabled() or (task and not live_approved(task)):
+    if not enabled():
+        return ModelReadiness(False, "MAC_PROFILE_DISABLED", f"{UNAVAILABLE}. Enable the offline Apple MPS profile.")
+    if task == "counting":
+        if not counting_mac_approved():
+            return ModelReadiness(False, "MAC_VALIDATION_UNAVAILABLE", f"{UNAVAILABLE}. Matching V2-Mac validation is required.")
+    elif task and not live_approved(task):
         return ModelReadiness(False, "MAC_PARITY_UNAVAILABLE", f"{UNAVAILABLE}. Mac parity PASS is required.")
     try:
         import torch

@@ -23,6 +23,7 @@ test("capabilities renders every evidence row without external requests", async 
   const counting = list.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Counting", exact: true }) });
   await expect(counting.getByText("Validated on DIOR test", { exact: true })).toBeVisible();
   await expect(counting.getByText(/73\.5% exact.*95\.4%.*V1 failed/)).toBeVisible();
+  await expect(counting.getByText(/Offline Mac parity FAIL.*Mac config, validated on DIOR test \(V2-Mac\).*75\.2%/)).toBeVisible();
   await expect(counting.getByText(/Unavailable live; Kaggle-validated results only|Available on this host/)).toBeVisible();
   await expect(page.getByText(/Domain labels use rules, not a learned detector/)).toBeVisible();
   expect(external).toEqual([]);
