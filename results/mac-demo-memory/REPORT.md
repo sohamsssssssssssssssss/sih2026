@@ -93,7 +93,7 @@ Both runs use the same command with the same apps open. Absolute available memor
 | Warm latency: counting / grounding / VQA | 1.52 / 2.59 / 1.47 s | 1.57 / 2.61 / 1.50 s |
 | Cold first question | 24.9 s | 30.0 s |
 
-C2 gives back about 1.1 GiB while the backend is idle, which is most of the time in a live demo where people talk between questions. The in-request peak stays at 8.6 GiB: fp16 weights (7.05 GiB) plus about 1.5 GiB of inference working memory. Without changing outputs, nothing further is available. The rest would require changing numerics (see options below).
+C2 gives back about 1.1 GiB while the backend is idle, which is most of the time in a live demo where people talk between questions. The in-request peak stays at 8.6 GiB: fp16 weights (7.05 GiB) plus about 1.5 GiB of inference working memory. No other output-neutral lever was found. Two changes were tried. What remains is the weights plus in-request working memory, and cutting either changes numerics (see options below). The cold-load RSS (3.96 vs 4.79 GiB) and cold first question (24.9 vs 30.0 s) differences come from load-time variance between runs. C2 doesn't touch loading.
 
 ## Options that change outputs (not applied)
 
@@ -119,7 +119,7 @@ Grounding boxes drift with input size, so grounding inputs are resized to 800x80
 | 07272.jpg (native 800x800) resized to 512x512, 1024x1024, 1200x800 and 800x1200 | Unchanged: `1` ship at every size |
 | All 200 frozen counting parity rows (all native 800x800) resized to 1024x1024 | **40/200 replies changed**: 37/100 present rows and 3/100 absent rows. Exact accuracy moved from 54 to 57 on present rows and from 95 to 92 on absent rows. |
 
-Counting replies depend on input size, and V2 and V2-Mac were validated only on native 800x800 DIOR tiles. Counting now applies the same 800x800 resize as grounding before inference (`models/counting.py`). 800x800 inputs pass through untouched. A full identity rerun after the change was byte-identical to the pre-change reference on all 400 parity replies and the three soak answers, so the V2-Mac evidence still applies. New tests cover 512, 1024, 1200x800 and 800x1200 inputs reaching the model as 800x800, and an 800x800 input reaching it byte-for-byte unchanged.
+Counting replies depend on input size, and V2 and V2-Mac were validated only on native 800x800 DIOR tiles. Counting now applies the same 800x800 resize as grounding before inference (`models/counting.py`). 800x800 inputs pass through untouched: the resize runs only when `image.size != (800, 800)`, and all 1,000 V2-Mac rows are native 800x800. So the V2-Mac evidence still applies. The identity rerun after the change exercised the new code only through the 07272.jpg soak question, which was unchanged. Its 400 parity replies call the shared runtime directly, skip `CountingModel.infer`, and so don't test this change. The direct evidence is the guard and a unit test. New tests cover 512, 1024, 1200x800 and 800x1200 inputs reaching the model as 800x800, and an 800x800 input reaching it byte-for-byte unchanged.
 
 The change makes non-800 uploads match the validated frame. It does not validate other sizes: accuracy on a downscaled 1,254 px upload, for example, was not measured.
 

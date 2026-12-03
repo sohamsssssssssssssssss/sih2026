@@ -5,17 +5,21 @@ Branch `integration/spine-v1`, starting from `80a2b0a`. All commits are local an
 **Most important thing to do when you wake up:** restart the Mac, keep every other app closed, and run the automated soak once:
 
 ```bash
+cd ~/sih2026-integ
+export SATQUERY_QWEN_MODEL_DIR="$HOME/Models/qwen2.5-vl-3b-pinned"
+export SATQUERY_GROUNDING_ADAPTER_DIR="$HOME/Downloads/grounding-train/adapter"
+export SATQUERY_COUNTING_ADAPTER_DIR="$HOME/Downloads/counting-train/adapter"
 .venv/bin/python -m eval.mac_demo_soak --output-dir "$(mktemp -d /private/tmp/satquery-soak.XXXXXX)/run"
 ```
 
-Overnight the minimum was 1.61 GiB, with Codex, Antigravity, Claude Desktop, Spotify and opencode all open. That number cannot tell whether the demo clears 3 GiB on a clean machine. If it still falls short, option C in the report (MLX 8-bit base with ported adapters) is the real fix. It needs new gates.
+The frontend build from tonight survives a restart. Overnight the minimum was 1.61 GiB, with Codex, Antigravity, Claude Desktop, Spotify and opencode all open. That number cannot tell whether the demo clears 3 GiB on a clean machine. If it still falls short, option C in the report (MLX 8-bit base with ported adapters) is the real fix. It needs new gates.
 
 | Goal | Status | Commit | Evidence |
 | --- | --- | --- | --- |
 | 1. Automated soak | Done | `e676705` | 30/30 answered, all by the expected tools. Answers identical in every round. `/private/tmp/satquery-overnight/soak-baseline/` |
 | 2. Output-identical memory cut | Done (one accepted, one rejected) | `5d31ca2` | 400/400 parity replies and 3/3 soak answers byte-identical, plus 30/30 soak answers. `/private/tmp/satquery-overnight/{ref-A,ref-B,C2}.json`, `soak-after-C2/` |
 | 3. Output-changing options | Done (written, none applied) | `b34fe3f` | REPORT.md, "Options that change outputs" |
-| 4. Counting input size | Done (sensitive, so resize applied) | `9d7a2f8` | 40/200 replies changed at 1024. Identity rerun after the change matched the reference. `/private/tmp/satquery-overnight/{count-sizes,G4}.json` |
+| 4. Counting input size | Done (sensitive, so resize applied) | `9d7a2f8` | 40/200 replies changed at 1024. 800x800 inputs bypass the resize (guard plus a byte-for-byte unit test). `/private/tmp/satquery-overnight/{count-sizes,G4}.json` |
 | 5. Demo check | Done | `9e0a91f` | `make demo-check`: ALL PASS on the live servers |
 | 6. Runbook | Done | `1a937e3` | `docs/RUNBOOK.md` |
 
@@ -30,6 +34,8 @@ Overnight the minimum was 1.61 GiB, with Codex, Antigravity, Claude Desktop, Spo
 | MPS driver, idle between requests | 8.55 GiB | 7.46 GiB |
 | Backend RSS, cold load / warm | 3.96 / 0.55 GiB | 4.79 / 0.58 GiB |
 | Warm latency: counting / grounding / VQA | 1.52 / 2.59 / 1.47 s | 1.57 / 2.61 / 1.50 s |
+
+The cold-load RSS and cold first question (24.9 vs 30.0 s) differences come from run-to-run load variance. C2 doesn't touch loading.
 
 Where the memory goes:
 - The base loads once, as 7.57 GB of fp16 weights on MPS.
@@ -47,7 +53,7 @@ Determinism control: a second recording with unchanged code in a fresh process w
 
 ## Counting input size
 
-07272.jpg gave `1` ship at 512, 1024, 1200x800 and 800x1200. On the 200 frozen parity rows (all native 800x800), resizing to 1024 changed 40 replies: 37 present and 3 absent. Present exact went 54 → 57 and absent exact 95 → 92. Counting now resizes to 800x800 like grounding. 800x800 inputs pass through untouched and give identical replies, so V2-Mac still applies. Five new tests cover it.
+07272.jpg gave `1` ship at 512, 1024, 1200x800 and 800x1200. On the 200 frozen parity rows (all native 800x800), resizing to 1024 changed 40 replies: 37 present and 3 absent. Present exact went 54 → 57 and absent exact 95 → 92. Counting now resizes to 800x800 like grounding. 800x800 inputs skip the resize, and every V2-Mac row is native 800x800, so V2-Mac still applies. A unit test checks the byte-for-byte pass-through. The post-change identity rerun only exercised the new code through the 07272.jpg soak question, which was unchanged. Its parity rows call the shared runtime directly and don't reach the resize. Five new tests cover it.
 
 ## Demo check
 
