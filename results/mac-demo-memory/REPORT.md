@@ -94,3 +94,18 @@ Both runs use the same command with the same apps open. Absolute available memor
 | Cold first question | 24.9 s | 30.0 s |
 
 C2 gives back about 1.1 GiB while the backend is idle, which is most of the time in a live demo where people talk between questions. The in-request peak stays at 8.6 GiB: fp16 weights (7.05 GiB) plus about 1.5 GiB of inference working memory. Without changing outputs, nothing further is available. The rest would require changing numerics (see options below).
+
+## Options that change outputs (not applied)
+
+With C2 the soak minimum is 1.61 GiB, which is still below 3 GiB. The run had other desktop apps open. The first step costs nothing and changes no outputs: repeat the soak after a fresh restart with the runbook's app list closed. The baseline's preflight showed Antigravity, Claude Desktop, Spotify and opencode holding several GiB, and that memory is not part of the demo. Only if that run also falls below 3 GiB is one of the options below needed. Each one changes model outputs and needs a new gate before it can serve live. Estimates come from the measured split: 7.05 GiB of fp16 weights plus up to ~1.5 GiB of in-request working memory.
+
+| Option | Estimated saving | Package / work | Validation required |
+| --- | ---: | --- | --- |
+| A. Lower the vision-token cap: pass `max_pixels` so 800x800 inputs are downscaled, e.g. to about 640x640 (about 0.64x the vision tokens) | 0.3–0.6 GiB of in-request working memory. Weights unchanged. | None | Grounding: rerun `eval.mac_adapter_parity --task grounding` against the sealed Kaggle reference. Needs ≥90% paired IoU≥0.5 agreement and an accuracy gap ≤3 pp (`parity_passes`). Counting: rerun the 1,000-row V2-Mac gate (`docs/gates/COUNTING-V2-MAC.md`, all four checks), because V2-Mac approval is tied to the current runtime. Grounding is known to drift with input size, so expect this to fail without retraining. |
+| B. bf16 instead of fp16 | **None.** Both use 2 bytes per weight. | None | Not worth a gate. Listed because it was asked about. |
+| C. MLX 8-bit base (the existing `~/models/qwen2.5-vl-3b-mlx-8bit`, 4.3 GB on disk) serving all three paths, with both LoRA adapters ported to MLX | About 3 GiB of weights | Needs an MLX port of the two PEFT adapters and an MLX runtime in the backend. The `.venv` has no `mlx`/`mlx_vlm`, so it would run through the existing MLX worker venv. | A new preregistered gate for each adapter: grounding parity against the sealed reference at the committed thresholds, and a new V2-Mac-style 1,000-row counting gate (the four checks). VQA fallback stays experimental. |
+| D. MLX 4-bit base with ported adapters | About 5 GiB of weights | As C, plus a 4-bit conversion. | As C. Quantisation error is larger, so failing the counting gate is more likely. |
+| E. int8 weight-only quantisation in PyTorch (torchao or quanto) | About 3 GiB | Needs a package that isn't in `.venv`, so not possible tonight | As C |
+| F. Cap the allocator with `PYTORCH_MPS_HIGH_WATERMARK_RATIO` | Bounds the driver. Outputs are unchanged when a request fits. | Environment only | Not a model change, but a request that exceeds the cap fails with an MPS OOM instead of swapping. Run the soak at the chosen cap and require 30/30 answers. Not recommended for the finale without that run. |
+
+Recommendation, in order: (1) the fresh-restart soak, (2) if still short, option C. It reuses the 8-bit base already pinned for B13 and recovers the most memory with the least new code. It needs two new gates, so it isn't for finale week.
