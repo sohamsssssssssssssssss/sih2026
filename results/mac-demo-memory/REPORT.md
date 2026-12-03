@@ -44,3 +44,53 @@ Latency: the cold first question took 24.9 s, including hashing and loading the 
 - The RSS peak is a load-time transient. Weights are built on the CPU, converted from bf16 to fp16 and then copied to MPS. Once warm, the backend holds about 0.4–0.6 GiB RSS.
 - Live MPS tensors reach 7.19 GiB, roughly the fp16 base plus two LoRA adapters. The other ~1.4 GiB of driver allocation is the MPS caching allocator's reserve and per-request working buffers. That reserve stays flat at 8.60 GiB from the second question to the last.
 - The minimum available memory comes during warm questions, not at load. Available memory fell steadily over the run while the backend's MPS and RSS stayed flat, so the decline came from outside the backend (browser, other apps, file cache).
+
+## Output-identical memory cuts
+
+### Where the memory goes
+
+These measurements come from `eval.mac_output_identity record` after loading both adapters and after running 400 rows:
+
+| Item | Finding |
+| --- | --- |
+| Weights | 7.57 GB of parameters, all on `mps:0`. fp16, except a few small fp32 tensors (LoRA and buffers). No CPU copy is kept after loading. |
+| Duplicate weights | None. The base loads once. `embed_tokens` and `lm_head` share storage (tied). LoRA stays unmerged, and both adapters add about 35 MB. |
+| Live MPS after load | 7.60 GB. The driver holds 8.04 GB, so the load leaves 0.44 GB of allocator slack. |
+| Live MPS after 400 requests | 7.60 GB. The driver holds 9.22 GB: about 1.2 GB of cached blocks kept after inference, which is the MPS caching allocator. |
+| Graph state | Generation already runs under `torch.inference_mode()`. Gradient checkpointing is off. `requires_grad` flags on active LoRA tensors don't allocate under inference mode. |
+| Load-time RSS | 4.0–4.8 GB, briefly. Transformers builds the fp16 model on the CPU before `.to("mps")`. After warm-up, RSS is 0.4–0.6 GB. |
+| Image buffers | 800x800 input gives about 15 MB of pixel values. Negligible. |
+
+### Reference and identity check
+
+Before any change, `eval.mac_output_identity record` saved raw reply strings outside the checkout for:
+
+- the same 200 frozen parity rows as `eval.mac_adapter_parity` (100 DIOR-RSVG and 100 VRSBench grounding rows, plus 100 present and 100 absent counting rows), sampled in the same order
+- the three soak answers on 07272.jpg through the live model wrappers
+
+A second recording in a fresh process with unchanged code was byte-identical, so MPS inference is deterministic here and exact equality is a valid gate. `eval.mac_output_identity compare` must report `identical: true` for a change to be accepted.
+
+| Change | Outputs | Decision |
+| --- | --- | --- |
+| C1: load straight onto MPS (`device_map="mps"`) to avoid the CPU copy | Not reached. The load failed twice with `torch.OutOfMemoryError: MPS command buffer execution failed: Insufficient Memory` inside transformers' threaded tensor materialisation, with 11.9 GiB available. | **Rejected** and reverted |
+| C2: `torch.mps.empty_cache()` after every request | 400/400 rows and 3/3 soak answers byte-identical. 30/30 soak answers identical. | **Accepted** |
+
+C1 would only have lowered the cold-load transient, and that is not the binding minimum: cold load reached 2.02 GiB against 1.32 GiB warm.
+
+### Soak before and after
+
+Both runs use the same command with the same apps open. Absolute available memory moves with whatever else the Mac is doing, so compare the backend-owned figures first.
+
+| Measure | Baseline (80a2b0a) | With C2 |
+| --- | ---: | ---: |
+| Available before servers | 10.81 GiB | 10.07 GiB |
+| Minimum available | 1.32 GiB | **1.61 GiB** |
+| Server cost (before minus minimum) | 9.49 GiB | 8.46 GiB |
+| Peak MPS driver (in a request) | 8.60 GiB | 8.59 GiB |
+| MPS driver between requests (lowest warm sample) | 8.55 GiB | **7.46 GiB** |
+| Median MPS driver over warm questions | 8.60 GiB | 8.50 GiB |
+| Backend RSS, cold load / warm | 3.96 / 0.55 GiB | 4.79 / 0.58 GiB |
+| Warm latency: counting / grounding / VQA | 1.52 / 2.59 / 1.47 s | 1.57 / 2.61 / 1.50 s |
+| Cold first question | 24.9 s | 30.0 s |
+
+C2 gives back about 1.1 GiB while the backend is idle, which is most of the time in a live demo where people talk between questions. The in-request peak stays at 8.6 GiB: fp16 weights (7.05 GiB) plus about 1.5 GiB of inference working memory. Without changing outputs, nothing further is available. The rest would require changing numerics (see options below).

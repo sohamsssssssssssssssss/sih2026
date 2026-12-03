@@ -34,7 +34,9 @@ def test_shared_base_is_loaded_once_and_switches_adapters_without_leaking_to_vqa
     monkeypatch.setattr(runtime, "_load_base", base)
     load = Mock()
     monkeypatch.setattr(runtime, "_load_adapter", load)
-    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(inference_mode=nullcontext))
+    released = Mock()
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(inference_mode=nullcontext,
+                                                             mps=SimpleNamespace(empty_cache=released)))
     generation = np.array([[2, 3]])
     model.set_adapter.side_effect = lambda task: setattr(model, "current", task)
 
@@ -68,6 +70,7 @@ def test_shared_base_is_loaded_once_and_switches_adapters_without_leaking_to_vqa
         assert runtime.predict(task, [object()], "test", 8) == "sample"
         assert runtime._model is model
     assert active == ["grounding", "counting", None, "grounding"]
+    assert released.call_count == 4  # cached MPS blocks are returned after every request
     base.assert_called_once_with(tmp_path)
     assert [call.args[0] for call in load.call_args_list] == ["grounding", "counting"]
 

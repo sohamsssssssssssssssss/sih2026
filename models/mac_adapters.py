@@ -248,7 +248,11 @@ class SharedQwenMPS:
                 tokens = model.generate(**inputs, max_new_tokens=max_tokens, do_sample=False, num_beams=1)
                 suffix = tokens[:, inputs.input_ids.shape[1]:].cpu()
             kwargs = {} if clean_up is None else {"clean_up_tokenization_spaces": clean_up}
-            return processor.batch_decode(suffix, skip_special_tokens=True, **kwargs)[0]
+            reply = processor.batch_decode(suffix, skip_special_tokens=True, **kwargs)[0]
+            del inputs, tokens
+            # Return the allocator's cached blocks between requests (~1.2 GiB after warm-up).
+            torch.mps.empty_cache()
+            return reply
 
 
 SHARED_MPS = SharedQwenMPS()
