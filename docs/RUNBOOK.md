@@ -73,3 +73,38 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTORCH_ENABLE_MPS_FALLBACK=0
 Use `--task grounding` or `--task counting` with only that task’s arguments for a single-adapter check. Read both peak figures separately because MPS and process memory use the same unified memory pool. After recording the aggregate report, run `SATQUERY_MAC_ADAPTERS=1 bash scripts/run-demo.sh` with the same artifact paths. This profile uses the shared base for ordinary Qwen VQA and skips the separate B13 MLX worker. The regular launcher retains the B13 path. The shared profile measured 0.83 GiB minimum system headroom with the demo servers stopped. [Three-path timing and memory measurements](../results/mac-adapter-parity/REPORT.md).
 
 In Ask, choose the input type when uploading an image. The rules mark an answer **validated domain** when the image has three native RGB channels, the uploader identifies it as optical aerial or satellite imagery, and the requested DIOR class or normalized Grounding V1 expression is in the frozen evaluation vocabulary. Other accepted inputs are **outside tested domain, unverified**. SAR and inputs with extra spectral bands are refused. The rules rely on input format and uploader declaration. They use no learned imagery classifier.
+
+## Measure memory after a fresh restart
+
+Build the frontend before restarting so the build does not affect the measurement:
+
+```bash
+cd ~/sih2026-integ
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 npm --prefix frontend run build
+```
+
+After restarting, leave Codex and other applications closed. Use Terminal to start the production frontend and the instrumented Ask backend. Open just one browser tab once both servers are ready. In the first Terminal window, run:
+
+```bash
+cd ~/sih2026-integ
+export SATQUERY_QWEN_MODEL_DIR="$HOME/Models/qwen2.5-vl-3b-pinned"
+export SATQUERY_GROUNDING_ADAPTER_DIR="$HOME/Downloads/grounding-train/adapter"
+export SATQUERY_COUNTING_ADAPTER_DIR="$HOME/Downloads/counting-train/adapter"
+export SATQUERY_MAC_ADAPTERS=1 SATQUERY_MAC_GROUNDING=1 SATQUERY_VQA_MLX=0 SATQUERY_OFFLINE=1
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTORCH_ENABLE_MPS_FALLBACK=0
+measurement_dir=$(mktemp -d /private/tmp/satquery-finale.XXXXXX)
+printf 'Memory report will be written to %s/memory.json\n' "$measurement_dir"
+.venv/bin/python -m eval.mac_demo_memory --output "$measurement_dir/memory.json"
+```
+
+In the second Terminal window, run:
+
+```bash
+cd ~/sih2026-integ
+SATQUERY_INTERNAL_API_URL=http://127.0.0.1:8000 NEXT_TELEMETRY_DISABLED=1 \
+  npm --prefix frontend run start -- --hostname 127.0.0.1 --port 3000
+```
+
+Open [Ask](http://127.0.0.1:3000/ask). Confirm that Counting and Grounding are available on this host before treating the soak as a three-path measurement. Upload `data/demo/grounding/07272.jpg` as optical aerial imagery. Ask “How many ships are in this image?”, “Locate a yellow ship.” and “Are there boats visible in the image?” in that order. Wait for each response before submitting the next and repeat the cycle ten times in the same tab. Confirm that each path served a result and leave the browser tab open while you stop the backend with Ctrl-C.
+
+Read the printed JSON or run `cat "$measurement_dir/memory.json"` in the first window. It reports minimum available system memory from 250 ms samples, sampled peak MPS driver allocation, backend peak RSS and resident adapters. For a complete three-path soak, confirm both adapters are resident and compare minimum available memory with 3 GiB (3,221,225,472 bytes). Share the JSON if it falls below 3 GiB so adapter residency can be evaluated with this same workload.
