@@ -7,6 +7,8 @@ from models.base import Model, ModelReadiness
 from models.mac_adapters import ADAPTERS, SHARED_MPS, UNAVAILABLE, mps_readiness
 
 ADAPTER_SHA = ADAPTERS["grounding"].weight
+# The adapter was trained only on 800x800 tiles; its boxes drift on other input sizes.
+TRAINED_SIZE = (800, 800)
 
 
 class GroundingAdapter(Model):
@@ -32,6 +34,8 @@ class GroundingAdapter(Model):
                 return {"answer": INPUT_REFUSAL, "evidence": []}
             rgb = source.mode == "RGB"
             image = source.convert("RGB")
+        if image.size != TRAINED_SIZE:  # boxes are normalized, so a stretch maps back to any original size
+            image = image.resize(TRAINED_SIZE, Image.BICUBIC)
         domain = domain_label(rgb=rgb, declared_aerial=declared_aerial, tested=tested_expression(expression))
         raw = SHARED_MPS.predict("grounding", [image], GROUNDING_PROMPT.format(expression=expression), GROUNDING_MAX_TOKENS)
         box = parse_box(raw)

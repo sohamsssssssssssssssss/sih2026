@@ -155,3 +155,18 @@ def test_rule_based_domain_and_optical_input():
     assert refused_input("S1", ("gray",))
     assert refused_input("S2", ("B02", "B03", "B04", "B08"))
     assert not refused_input("RGB_HR", ("red", "green", "blue"))
+
+
+@pytest.mark.parametrize("size", [(800, 800), (512, 512), (1254, 1254), (1200, 800)])
+def test_grounding_feeds_model_the_trained_800_frame(tmp_path, monkeypatch, size):
+    from PIL import Image
+    from models import grounding_adapter as ga
+
+    seen = []
+    monkeypatch.setattr(ga.SHARED_MPS, "predict", lambda task, images, *a: seen.append(images[0].size) or "[100, 200, 300, 400]")
+    monkeypatch.setattr(ga.GroundingAdapter, "readiness", lambda self: SimpleNamespace(available=True))
+    path = tmp_path / "x.png"
+    Image.new("RGB", size).save(path)
+    out = ga.GroundingAdapter().infer([path], "ship")
+    assert seen == [(800, 800)]
+    assert out["evidence"][1]["coordinates"] == [.1, .2, .3, .4]
