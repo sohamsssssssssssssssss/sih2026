@@ -63,3 +63,8 @@ frontend/public/maplibre/
 
 /frontend/test-results/
 /frontend/playwright-report/
+
+# FUSION-V1 per-patch logits and checkpoints. Only aggregates under results/fusion-v1/ are committed.
+fusion-v1-private/
+/results/fusion-v1/**/*.npy
+/results/fusion-v1/**/*.pt

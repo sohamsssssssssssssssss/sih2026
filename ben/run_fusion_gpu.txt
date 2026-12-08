@@ -1,0 +1,44 @@
+%%bash
+# Kaggle GPU cell: FUSION-V1, S1+S2 fusion under simulated cloud (ben/fusion.py, docs/gates/FUSION-V1.md).
+# Notebook: Accelerator GPU T4, Internet OFF, private. Run as a committed version (Save & Run All).
+# Inputs:
+#   - code dataset: contents of satquery-ben-fusion-code.zip (ben/, docs/gates/FUSION-V1.md, COMMIT)
+#   - pack dataset: sohamssssss/ben-pilot-20k (MANIFEST.json sha256 dc9c43ad...)
+# Expected GPU time: about 1 to 1.5 h.
+# Outputs: /kaggle/working/fusion-v1/ (aggregates; commit these as results/fusion-v1/)
+#          /kaggle/working/fusion-v1-private/ (per-patch logits and checkpoints; NEVER commit)
+set -euo pipefail
+trap 'echo "FAILED at line $LINENO: $BASH_COMMAND"' ERR
+
+T=/kaggle/tmp/ben-fusion
+W=/kaggle/working
+mkdir -p "$T" "$W"
+
+# 1. Code: exactly one ben/fusion.py under /kaggle/input, with the commit it was archived from.
+mapfile -t CODE < <(find /kaggle/input -type f -path "*/ben/fusion.py")
+if [ "${#CODE[@]}" -ne 1 ]; then
+  echo "HARD STOP: expected exactly 1 ben/fusion.py under /kaggle/input, found ${#CODE[@]}:"; printf '  %s\n' "${CODE[@]}"; exit 1
+fi
+CODE_ROOT=$(dirname "$(dirname "${CODE[0]}")")
+rm -rf "$T/code" && mkdir -p "$T/code" && cp -r "$CODE_ROOT/ben" "$CODE_ROOT/docs" "$CODE_ROOT/COMMIT" "$T/code/"
+export PYTHONPATH="$T/code"
+COMMIT=$(cat "$T/code/COMMIT")
+echo "CODE_ROOT=$CODE_ROOT COMMIT=$COMMIT"
+
+# 2. Pack: exactly one MANIFEST.json under /kaggle/input. fusion.py checks it is the registered pack.
+mapfile -t MAN < <(find /kaggle/input -name MANIFEST.json)
+if [ "${#MAN[@]}" -ne 1 ]; then
+  echo "HARD STOP: expected exactly 1 MANIFEST.json under /kaggle/input, found ${#MAN[@]}:"; printf '  %s\n' "${MAN[@]}"; exit 1
+fi
+PACK=$(dirname "${MAN[0]}")
+echo "PACK=$PACK"
+nvidia-smi --query-gpu=name,memory.total --format=csv
+python -c "import torch, torchvision, sklearn, scipy; assert torch.cuda.is_available(), 'no GPU'; print('torch', torch.__version__)"
+
+# 3. One run: train, select on validation, evaluate test once, apply the gate.
+cd "$T/code"
+python ben/fusion.py --pack "$PACK" --out-dir "$W/fusion-v1" --raw-dir "$W/fusion-v1-private" \
+  --code-commit "$COMMIT" --progress "$W/fusion-v1-progress.txt"
+cat "$W/fusion-v1/REPORT.md"
+ls -la "$W" "$W/fusion-v1"
+echo "CELL DONE"
