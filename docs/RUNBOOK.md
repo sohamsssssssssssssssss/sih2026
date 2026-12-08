@@ -107,7 +107,9 @@ export SATQUERY_COUNTING_ADAPTER_DIR="$HOME/Downloads/counting-train/adapter"
 
 It prints the aggregate summary and writes `soak.json` and `samples.jsonl`. It exits non-zero unless all 30 answers come from the expected tools.
 
-Measured 3–4 Dec 2026 with other desktop apps still open, so the numbers are pessimistic. [Full report](../results/mac-demo-memory/REPORT.md).
+**Accepted floor (clean Mac, 9 Dec 2026, after restart):** 30/30 answered, minimum free memory ~1.54 GB (1,542,406,144 B = 1.44 GiB). The 3 GiB target is **not met** on 16 GB. This is a known limit.
+
+The table below was measured 3–4 Dec 2026 with other desktop apps still open (not a clean run). [Full report](../results/mac-demo-memory/REPORT.md).
 
 | | Before (80a2b0a) | Now |
 | --- | ---: | ---: |
@@ -117,7 +119,7 @@ Measured 3–4 Dec 2026 with other desktop apps still open, so the numbers are p
 | Backend RSS, cold load / warm | 3.96 / 0.55 GiB | 4.79 / 0.58 GiB |
 | Warm latency: counting / grounding / VQA | 1.52 / 2.59 / 1.47 s | 1.57 / 2.61 / 1.50 s |
 
-The fp16 weights hold 7.05 GiB, and a request needs up to ~1.5 GiB more. Getting further below that requires output-changing options that need new gates (listed in the report). Repeat the soak after a fresh restart with apps closed before deciding on any of them.
+The fp16 weights hold 7.05 GiB, and a request needs up to ~1.5 GiB more. Getting further below that requires output-changing options that need new gates (listed in the report). None is applied.
 
 ## End-to-end demo check
 
@@ -165,4 +167,4 @@ SATQUERY_INTERNAL_API_URL=http://127.0.0.1:8000 NEXT_TELEMETRY_DISABLED=1 \
 
 Open [Ask](http://127.0.0.1:3000/ask). Confirm that Counting and Grounding are available on this host before treating the soak as a three-path measurement. Upload `data/demo/grounding/07272.jpg` as optical aerial imagery. Ask “How many ships are in this image?”, “Locate a yellow ship.” and “Are there boats visible in the image?” in that order. Wait for each response before submitting the next and repeat the cycle ten times in the same tab. Confirm that each path served a result and leave the browser tab open while you stop the backend with Ctrl-C.
 
-Read the printed JSON or run `cat "$measurement_dir/memory.json"` in the first window. It reports minimum available system memory from 250 ms samples, sampled peak MPS driver allocation, backend peak RSS and resident adapters. For a complete three-path soak, confirm both adapters are resident and compare minimum available memory with 3 GiB (3,221,225,472 bytes). Share the JSON if it falls below 3 GiB so adapter residency can be evaluated with this same workload.
+Read the printed JSON or run `cat "$measurement_dir/memory.json"` in the first window. It reports minimum available system memory from 250 ms samples, sampled peak MPS driver allocation, backend peak RSS and resident adapters. For a complete three-path soak, confirm both adapters are resident and compare minimum available memory with 3 GiB (3,221,225,472 bytes). A result below 3 GiB with all answers correct is the accepted limit recorded under “Automated memory soak”.

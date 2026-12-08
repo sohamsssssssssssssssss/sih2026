@@ -12,7 +12,7 @@
 
 The sampler polls every 250 ms. Each sample records wall-clock time, available memory, MPS driver allocation, MPS current allocation (live tensors) and backend RSS. Each question's row gets the samples taken while it was in flight. Per-row output (`soak.json`, `samples.jsonl`) stays outside the checkout.
 
-**Caveat.** Codex and other desktop apps (Antigravity, Claude Desktop, Spotify, opencode) were open throughout. Absolute available-memory figures are therefore pessimistic and drift between runs. Before/after comparisons below use MPS and RSS, which belong to the backend alone, and treat available memory as indicative.
+**Caveat (3–4 Dec runs; not clean).** Codex and other desktop apps (Antigravity, Claude Desktop, Spotify, opencode) were open throughout. Absolute available-memory figures are therefore pessimistic and drift between runs. Before/after comparisons below use MPS and RSS, which belong to the backend alone, and treat available memory as indicative.
 
 ## Baseline (code at 80a2b0a, run 3 Dec 2026 23:05 local time)
 
@@ -95,6 +95,26 @@ Both runs use the same command with the same apps open. Absolute available memor
 
 C2 gives back about 1.1 GiB while the backend is idle, which is most of the time in a live demo where people talk between questions. The in-request peak stays at 8.6 GiB: fp16 weights (7.05 GiB) plus about 1.5 GiB of inference working memory. No other output-neutral lever was found. Two changes were tried. What remains is the weights plus in-request working memory, and cutting either changes numerics (see options below). The cold-load RSS (3.96 vs 4.79 GiB) and cold first question (24.9 vs 30.0 s) differences come from load-time variance between runs. C2 doesn't touch loading.
 
+## Clean-Mac soak (9 Dec 2026)
+
+Same automated soak, run after a restart. The driver passed and all 30 questions were answered.
+
+| Measure | Value |
+| --- | ---: |
+| Minimum available, whole run | **1.44 GiB** (1,542,406,144 B, ~1.54 GB; target 3 GiB = 3,221,225,472 B: **not met**) |
+| Available before servers started | 7.49 GiB (8,042,643,456 B) |
+| Sampled peak MPS driver allocation | 8.59 GiB (9,223,110,656 B, ~9.2 GB) |
+| Sampled peak MPS current allocation (live tensors) | 7.22 GiB (7,751,320,320 B) |
+| Process peak RSS (`ru_maxrss`) | 4.94 GiB (5,303,959,552 B) |
+| Cold first question | 29.1 s |
+| Warm mean: counting / grounding / yes-no VQA | 1.57 / 2.64 / 1.52 s |
+
+The 3–4 Dec runs above were not clean (other desktop apps open). Their minimums were 1.32 GiB (baseline) and 1.61 GiB (with C2). A previous non-clean run reached 1.10 GB. The restart did not raise the floor.
+
+**Decision (pre-agreed rule).** Below 3 GiB with all answers correct is accepted as a known limit. The measured floor is recorded, and no output-changing option is applied without a new gate.
+
+**Reason.** Peak MPS allocation (~9.2 GB) plus macOS leaves ~1.5–2 GB free on a 16 GB Mac. The target is only reachable with a smaller model, which needs a new gate.
+
 ## Options that change outputs (not applied)
 
 With C2 the soak minimum is 1.61 GiB, which is still below 3 GiB. The run had other desktop apps open. The first step costs nothing and changes no outputs: repeat the soak after a fresh restart with the runbook's app list closed. The baseline's preflight showed Antigravity, Claude Desktop, Spotify and opencode holding several GiB, and that memory is not part of the demo. Only if that run also falls below 3 GiB is one of the options below needed. Each one changes model outputs and needs a new gate before it can serve live. Estimates come from the measured split: 7.05 GiB of fp16 weights plus up to ~1.5 GiB of in-request working memory.
@@ -108,7 +128,7 @@ With C2 the soak minimum is 1.61 GiB, which is still below 3 GiB. The run had ot
 | E. int8 weight-only quantisation in PyTorch (torchao or quanto) | About 3 GiB | Needs a package that isn't in `.venv`, so not possible tonight | As C |
 | F. Cap the allocator with `PYTORCH_MPS_HIGH_WATERMARK_RATIO` | Bounds the driver. Outputs are unchanged when a request fits. | Environment only | Not a model change, but a request that exceeds the cap fails with an MPS OOM instead of swapping. Run the soak at the chosen cap and require 30/30 answers. Not recommended for the finale without that run. |
 
-Recommendation, in order: (1) the fresh-restart soak, (2) if still short, option C. It reuses the 8-bit base already pinned for B13 and recovers the most memory with the least new code. It needs two new gates, so it isn't for finale week.
+Status after the 9 Dec clean-Mac soak: the floor is accepted and none of these is applied. If one is pursued later, option C is the recommendation. It reuses the 8-bit base already pinned for B13 and recovers the most memory with the least new code. It needs two new gates, so it isn't for finale week.
 
 ## Counting input size
 
