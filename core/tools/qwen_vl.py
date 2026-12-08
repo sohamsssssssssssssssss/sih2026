@@ -6,7 +6,7 @@ import time
 from typing import Any
 
 from core.schema import Query, Scene, ToolResult
-from core.tools.base import BaseTool, materialize_paths
+from core.tools.base import BaseTool, materialize_paths, yes_no_answer
 from core.registry import ToolNeeds
 
 
@@ -22,7 +22,7 @@ class QwenVLTool(BaseTool):
                 from orchestrator.registry import get
 
                 result = get(self.name).infer(paths, query.text)
-            answer = str(result.get("answer", ""))
+            answer = yes_no_answer(query.text, str(result.get("answer", "")))
             confidence = result.get("confidence")
             raw = (
                 float(confidence)

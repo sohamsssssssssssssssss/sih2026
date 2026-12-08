@@ -643,3 +643,28 @@ Cherry-picked the T18 preregistration and baseline results (`86cdf97` and `1d0cb
 - The first two MLX-enabled Playwright runs each had **8 passed, 1 skipped, 1 failed**. Ludhiana hit the 20-second live-fetch deadline and displayed its cached scene. The old test required the live badge.
 - After `ce6de54`, Playwright passed **9 default cases**, including Mac VQA and live STAC imagery for Ludhiana, Silchar and Mumbai, with **2 opt-in cases skipped**. The separate offline fallback case **passed**. Set `SATQUERY_E2E_STRICT_LIVE=1` to require live imagery for all three scenes in the strict case.
 - A 0.01-second deadline forced cached responses. The default STAC case passed and the strict-live case failed at the live badge assertion, as expected.
+
+## 22 Nov 2026 — Stage 1 smoke and production demo
+
+The failed Stage 1 smoke artifact recorded plan status `completed` with one step requested and completed. The test inverted a measured rate to set its budget exactly on the two-step boundary. On the failed run, the planner's pre-floor quotient was `1.9999999999999998`. The fixture now budgets for 2.5 batches and requires exactly two requested and completed steps. Measurement, record verification and the production planner are unchanged.
+
+- **Stage 1 proof**. The smoke test passed **20/20** consecutive isolated pytest processes. The full suite passed **3/3** times with **1,416 passed, 47 skipped, 0 failed** per run. The full runs used `SATQUERY_VQA_MLX=0 SATQUERY_TEST_VQA_MLX=1` to exercise the pinned worker test.
+- **Frontend checks**. Vitest **50 passed** across 12 files. TypeScript no-emit **0 diagnostics**. Production Playwright with Mac VQA enabled **9 passed, 2 skipped** (strict live-only and offline-only). The separate production offline case **passed**.
+- **Launcher checks**. Dev and production each responded on both ports, rejected a second launcher while the ports were occupied, and released both ports on shutdown. Production built before launching the backend and verified `frontend/.next/BUILD_ID` before starting Next.js.
+
+Frontend RSS was sampled with `ps -o rss=` for the sole listener on port 3000 after five successive `/ask` requests spaced one second apart. Both launch modes used the same Apple Silicon Mac, offline mode and a disabled Mac VQA worker. Samples exclude the backend, browser, launcher and build process.
+
+| Frontend mode | RSS samples (KiB) | Median RSS (MiB) |
+|---|---|---:|
+| `next dev` | 394576, 395296, 396176, 396864, 397104 | 386.9 |
+| `next start` | 119872, 119952, 119984, 120032, 120080 | 117.2 |
+
+## 22 Nov 2026 — Ladder v3 Kaggle results
+
+Imported three byte-verified files from the extracted Kaggle output. The raw run recorded Tesla T4 and the exact preregistration commit `0c7b8787712585868265d6fb25de9009ba449560`. The gate and question-manifest hashes matched. Each of the four conditions covered 200 frozen tiles across five rungs, giving 21,880 predictions. The existing scorer reproduced all 200 metric cells and 100 paired contrasts.
+
+Base and B13 pooled presence both failed the degeneracy rule at 5 m and 10 m. At 10 m, accuracy was 0.5029 and 0.5043 respectively. Both pooled real-minus-grey intervals included zero. B13 showed a positive building-presence image effect at 1 m and 2 m, with no pooled image-dependence pass at any rung. Full pytest passed with 1,416 passed, 47 skipped and 0 failed, including the opt-in Mac worker test. [Report](../../results/ladder-v3/REPORT.md) · [Raw manifest](../../results/ladder-v3/MANIFEST.json)
+
+## 24 Nov 2026 — India land-cover promotion attempt 3
+
+Attempt 3 was not promoted. The frozen G1–G4 scores and verified Kaggle checksums were archived on `feature/ben-landcover` in `2ed45bd`. G1 passed on held-out annual composites (S1 0.8834 and S2 0.8828 mAP). G3 passed with both expected classes ranked first. G2 failed with 2/10 ECE improvements against 10/10 required. G4 failed. On paired single-date imagery, India minus Europe was −0.0406 mAP for S1 (95% CI [−0.0678, −0.0170]) and +0.1471 for S2 (95% CI [+0.1262, +0.1680]). Both modes needed a positive gain with the entire interval above zero. The scoring used the preregistered thresholds, including G4 as registered before data preparation. Ask continues to serve the Europe BigEarthNet checkpoints. [Attempt 3 score report](https://github.com/sohamsssssssssssssssss/sih2026/blob/2ed45bdfadd9c5767ecd6f78a9b6fbca3ad980c4/results/landcover-india-promotion/attempt3/REPORT.md#attempt-3-scored-results-24-nov-2026) · [Promotion decision](https://github.com/sohamsssssssssssssssss/sih2026/blob/2ed45bdfadd9c5767ecd6f78a9b6fbca3ad980c4/results/landcover-india-promotion/DECISION.md#attempt-3-decision-24-nov-2026)

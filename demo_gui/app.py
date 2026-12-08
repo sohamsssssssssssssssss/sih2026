@@ -21,8 +21,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from core.counting import COUNTING, COUNT_QUESTION  # noqa: E402
 from demo_gui import golden_assets  # noqa: E402
 from orchestrator.capabilities import SINGLE_IMAGE_VQA
+from orchestrator.planner import PlanRequest, plan_request  # noqa: E402
 from orchestrator.registry import get  # noqa: E402
 from orchestrator.router import route  # noqa: E402
 from orchestrator.trace import append_record, verify_chain  # noqa: E402
@@ -128,6 +130,21 @@ def execute_query(
     question: str,
     report: dict[str, Any],
 ) -> tuple[dict[str, Any] | None, str, bool]:
+    if COUNT_QUESTION.search(question):
+        plan = plan_request(PlanRequest(question, (scene_id,) if image_path else (), sensor))
+        if not plan.executable or image_path is None:
+            return None, plan.unavailable_reason or "Counting requires local optical image pixels.", True
+        try:
+            result = route(
+                capability=COUNTING,
+                image_paths=[str(image_path)],
+                question=question,
+                params={"scene_id": scene_id, "sensor": sensor, "execution_mode": "live"},
+            )
+        except (RuntimeError, OSError):
+            return None, "Counting inference is unavailable. No answer was generated.", True
+        return result, "Live counting adapter inference completed.", False
+
     cached = find_cached_result(report, scene_id, question)
     if image_path is None:
         if cached is None:

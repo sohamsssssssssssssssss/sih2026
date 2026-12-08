@@ -1,6 +1,7 @@
 """Pure request planning with deterministic, auditable rules.
 
-An explicit capability always wins. Otherwise the parsed question
+Single-image count questions use the counting adapter. For other requests a supplied
+capability wins. Otherwise the parsed question
 (orchestrator.question) routes, and the keyword rules are the fallback:
 optical/SAR, combined temporal change plus spatial localization, temporal
 change, grounding, then single-image VQA. The parse only overrides the keyword
@@ -18,6 +19,8 @@ already localize, so one change_vqa step answers it.
 
 from dataclasses import dataclass
 
+from core.counting import COUNTING, COUNT_QUESTION, COUNT_UNSUPPORTED_CLASS, requested_class
+from core.router import temporal_question
 from orchestrator.capabilities import (
     CHANGE_VQA,
     GROUNDING,
@@ -134,9 +137,11 @@ def _selection(request: PlanRequest, tokens: tuple[str, ...]) -> Selection:
     )
     if requested == "":
         raise UnknownCapability("Unknown capability: ")
+    if requested is not None and requested not in KNOWN_CAPABILITIES:
+        raise UnknownCapability(f"Unknown capability: {requested}")
+    if COUNT_QUESTION.search(request.question):
+        return COUNTING, "single_image_count", "The request asks for an object count.", requested
     if requested is not None:
-        if requested not in KNOWN_CAPABILITIES:
-            raise UnknownCapability(f"Unknown capability: {requested}")
         return (
             requested,
             "explicit_capability",
@@ -242,6 +247,12 @@ def plan_request(request: PlanRequest) -> Plan:
 
     if rule_id == TEMPORAL_LOCALIZATION_RULE_ID:
         unavailable_reason = "Multi-step change-to-grounding execution is not implemented."
+
+    if capability == COUNTING:
+        if temporal_question(request.question) or len(request.scene_ids) > 1 or _sensor_key(request.sensor) in SAR_SENSORS:
+            unavailable_reason = "Counting requires one optical image."
+        elif requested_class(request.question) is None:
+            unavailable_reason = COUNT_UNSUPPORTED_CLASS
 
     if capability == SINGLE_IMAGE_VQA and _sensor_key(request.sensor) in SAR_SENSORS:
         unavailable_reason = "Single-image SAR interpretation is not currently supported."

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 import shutil
 import tempfile
 import time
@@ -12,6 +13,18 @@ from typing import Any, Iterator, Sequence
 
 from core.registry import ToolNeeds, status_for
 from core.schema import Evidence, ToolResult
+
+
+YES_NO_QUESTION = re.compile(r"^\s*(?:is|are|was|were|does|do|did|can|could|has|have|any)\b", re.I)
+PRESENCE_WORD = re.compile(r"\b(?:there|visible|any|present|see)\b", re.I)
+
+
+def yes_no_answer(question, answer):
+    """The model emits a count for presence questions; turn it into yes/no with the count after."""
+    token = answer.strip()
+    if not (YES_NO_QUESTION.match(question) and PRESENCE_WORD.search(question)) or not re.fullmatch(r"[0-9]+", token):
+        return answer
+    return f"Yes, {int(token)}" if int(token) else "No"
 
 Pixels = (
     bytes

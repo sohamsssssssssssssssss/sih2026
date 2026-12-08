@@ -225,6 +225,6 @@ def test_default_tools_have_expected_status() -> None:
     module.reset_registry()
     assert set(module.names()) == set(CAPABILITY_TOOLS.values())
     assert {t.name: t.status.status for t in module.list_tools()} == {
-        name: "disabled" if name == "change-deterministic" else "experimental_unvalidated"
+        name: {"change-deterministic": "disabled", "qwen-counting-v2": "validated"}.get(name, "experimental_unvalidated")
         for name in CAPABILITY_TOOLS.values()
     }

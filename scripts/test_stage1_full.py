@@ -350,6 +350,18 @@ def test_plan_arithmetic_is_floored_and_explicit():
     assert plan["epochs"] == pytest.approx((675 * 8) / 150000)
 
 
+def test_plan_exact_two_batch_budget():
+    rate = 3.7
+    budget = 16 / rate
+    config = _plan_config(budget_seconds=budget, wall_clock_limit_seconds=budget,
+                          wall_clock_reserve_seconds=0)
+    assert budget * rate / 8 == 1.9999999999999998
+    plan = full.plan_from_throughput(config, {"measured_samples_per_second": rate,
+                                              "shard_manifest_sha256": "a" * 64,
+                                              "config_sha256": "b" * 64}, n_available=100)
+    assert plan["max_optimizer_steps"] == plan["max_steps_per_session"] == 2
+
+
 def test_plan_budget_override_and_zero_step_refusal():
     with pytest.raises(ValueError, match="zero optimizer steps"):
         full.plan_from_throughput(_plan_config(), {"measured_samples_per_second": 0.0001,
@@ -485,10 +497,11 @@ def test_sharded_smoke_produces_full_accepted_throughput(stage):
     assert full.load_throughput(path, shard_manifest_sha256=stage["manifest_sha"],
                                 config_sha256=record["config_sha256"]) == record
     config = yaml.safe_load(stage["config"].read_text())
-    config["budget_seconds"] = 2 * EFFECTIVE_BATCH / record["measured_samples_per_second"]
+    # Stay inside the two-step budget interval so float rounding cannot cross its floor.
+    config["budget_seconds"] = 2.5 * EFFECTIVE_BATCH / record["measured_samples_per_second"]
     stage["config"].write_text(yaml.safe_dump(config))
     result, _ = _run(stage, name="from-producer", throughput_json=path)
-    assert result["steps_completed"] == 2
+    assert result["steps_requested"] == result["steps_completed"] == 2
 
 
 def test_full_and_resume_rehash_before_model(stage, monkeypatch):

@@ -23,6 +23,24 @@
         }
       ]
     },
+    "qwen-counting-v2": {
+      "status": "validated",
+      "evidence_refs": [
+        {
+          "commit": "13c4989ea350774558a3082385a5bbe8e83b269a",
+          "results": "results/counting/v2/scores.json"
+        }
+      ]
+    },
+    "qwen-grounding-v1": {
+      "status": "validated",
+      "evidence_refs": [
+        {
+          "commit": "f1fa7ec2f71046c3ba937c95c381e03cd0f5a32b",
+          "results": "results/grounding/adapter/scores.json"
+        }
+      ]
+    },
     "grounding-dino-swint": {
       "status": "experimental_unvalidated",
       "evidence_refs": []

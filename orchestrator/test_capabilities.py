@@ -12,6 +12,8 @@ from models.grounding_dino import GroundingDINOModel
 from models.optical_sar import OpticalSARModel
 from models.qwen_vl import QwenVLModel
 
+from core.counting import COUNTING, COUNTING_TOOL
+from models.counting import CountingModel
 from core.router import CHANGE_UNSUPPORTED
 from orchestrator import capabilities
 from orchestrator.capabilities import (
@@ -36,6 +38,8 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.grounding_ready = patch.object(GroundingDINOModel, "readiness", lambda _: ModelReadiness(True))
         self.optical_sar_ready = patch.object(OpticalSARModel, "readiness", lambda _: ModelReadiness(True))
         self.change_ready = patch.object(ChangeModel, "readiness", lambda _: ModelReadiness(True))
+        self.counting_ready = patch.object(CountingModel, "readiness", lambda _: ModelReadiness(True))
+        self.counting_ready.start()
         self.qwen_ready.start()
         self.grounding_ready.start()
         self.optical_sar_ready.start()
@@ -50,15 +54,16 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.optical_sar_ready.stop()
         self.change_ready.stop()
         self.qwen_ready.stop()
+        self.counting_ready.stop()
 
     def test_known_vocabulary_matches_spec(self) -> None:
         self.assertEqual(
             KNOWN_CAPABILITIES,
-            (SINGLE_IMAGE_VQA, GROUNDING, CHANGE_VQA, OPTICAL_SAR),
+            (SINGLE_IMAGE_VQA, GROUNDING, CHANGE_VQA, OPTICAL_SAR, COUNTING),
         )
         self.assertEqual(
             capabilities.IMPLEMENTED_CAPABILITIES,
-            {SINGLE_IMAGE_VQA, GROUNDING, CHANGE_VQA, OPTICAL_SAR},
+            {SINGLE_IMAGE_VQA, GROUNDING, CHANGE_VQA, OPTICAL_SAR, COUNTING},
         )
 
     def test_single_image_vqa_resolves_to_qwen_provider(self) -> None:
@@ -152,10 +157,11 @@ class CapabilityRegistryTests(unittest.TestCase):
                 {"name": "grounding", "registered": True, "available": True, "state": "AVAILABLE", "provider": "grounding-dino-swint", "reason_code": None, "detail": None},
                 {"name": "change_vqa", "registered": True, "available": False, "state": "UNAVAILABLE", "provider": "change-deterministic", "reason_code": "not_answerable", "detail": CHANGE_UNSUPPORTED},
                 {"name": "optical_sar", "registered": True, "available": True, "state": "AVAILABLE", "provider": "optical-sar-deterministic", "reason_code": None, "detail": None},
+                {"name": COUNTING, "registered": True, "available": True, "state": "AVAILABLE", "provider": COUNTING_TOOL, "reason_code": None, "detail": None},
             ],
         )
         status.clear()
-        self.assertEqual(len(capabilities.capabilities_status()), 4)
+        self.assertEqual(len(capabilities.capabilities_status()), 5)
 
     def test_registered_unready_provider_cannot_enter_inference(self) -> None:
         with (

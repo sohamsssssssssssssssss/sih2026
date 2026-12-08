@@ -6,6 +6,7 @@ from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
+from models import mac_adapters
 from models.artifacts import validate_artifact
 from models.base import Model, ModelReadiness
 
@@ -29,7 +30,9 @@ class QwenVLModel(Model):
 
     name = "qwen2.5vl-3b"
     version = "Qwen/Qwen2.5-VL-3B-Instruct"
-    isolated = True
+    @property
+    def isolated(self):
+        return not mac_adapters.enabled()
 
     def __init__(self, model_id: str = version, max_new_tokens: int = 50) -> None:
         self.model_id = model_id
@@ -65,6 +68,8 @@ class QwenVLModel(Model):
         raise RuntimeError(NO_ACCELERATOR_ERROR)
 
     def readiness(self) -> ModelReadiness:
+        if mac_adapters.enabled() and self.model_id == self.version:
+            return mac_adapters.mps_readiness()
         for dependency in (
             "torch",
             "transformers",
@@ -131,6 +136,14 @@ class QwenVLModel(Model):
         self._process_vision_info = process_vision_info
 
     def _generate_answer(self, image_paths: list[str], question: str) -> str:
+        if mac_adapters.enabled() and self.model_id == self.version:
+            from PIL import Image
+
+            images = []
+            for path in image_paths:
+                with Image.open(path) as source:
+                    images.append(source.convert("RGB"))
+            return mac_adapters.SHARED_MPS.predict(None, images, question, self.max_new_tokens, clean_up=False)
         self._load()
         import torch
 

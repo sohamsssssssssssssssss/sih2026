@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Mac VQA",
+    "status": "live",
+    "why": "The demo serves B13 on MLX. The held-out RSVQA-LR test measured 73.25% macro accuracy.",
+    "evidence_path": "results/vqa-mac-fresh-test/REPORT.md",
+    "commit": "cca98d0a522c3c28c9d9a914ffab1fbb1fdab0b6"
+  },
+  {
+    "name": "Resolution ladder",
+    "status": "experimental",
+    "why": "On LoveDA presence, base gained from imagery through 2 m and both models neared chance at 5–10 m. B13 had a 0.9510 yes-rate at 0.3 m.",
+    "evidence_path": "results/ladder-v3/REPORT.md",
+    "commit": "2f66a93e1391f44628f1edcab43b7db2836b316f"
+  },
+  {
+    "name": "Land cover",
+    "status": "live",
+    "why": "The Europe BigEarthNet checkpoints serve uncalibrated presence scores.",
+    "evidence_path": "docs/STATUS.md",
+    "commit": "13564f49a59f0094fa0256e4e6c1afaf4eccd85b"
+  },
+  {
+    "name": "India land-cover adaptation",
+    "status": "off",
+    "why": "Attempt 3 failed the calibration and single-date transfer gates.",
+    "evidence_path": "results/landcover-india-promotion/attempt3/REPORT.md",
+    "commit": "2ed45bdfadd9c5767ecd6f78a9b6fbca3ad980c4"
+  },
+  {
+    "name": "Change detection",
+    "status": "off",
+    "why": "CDVQA controls did not establish image dependence.",
+    "evidence_path": "results/t18/REPORT.md",
+    "commit": "5b741b963430ac2b797c52a3bb4a57689e3f6a9f"
+  },
+  {
+    "name": "Counting",
+    "status": "validated",
+    "why": "On 1,000 fresh DIOR test pairs, the counting adapter gets 73.5% exact against 31.8% for Grounding DINO and 50% for always-0, and passes the preregistered gate. Its main strength is recognising when a class is absent; on present objects it counts no better than base Qwen. Overall MAE is 1.823. On absent rows it correctly answers zero on 95.4%. On present rows exact accuracy is 51.6% versus 51.8% for base Qwen. Presence accuracy is 77.4%, and 10% of present-row replies are malformed. V1 failed the MAE check. Offline Mac parity FAIL with 85.0% reply agreement on 200 rows, 74.5% Mac exact accuracy and 70.5% Kaggle exact accuracy. The shared-base switch probe averaged 1.45 s counting, 2.09 s grounding and 3.55 s ordinary VQA mean latency. Peak MPS driver allocation was 8.60 GiB, process peak RSS was 3.48 GiB, and minimum system headroom was 0.83 GiB. Mac config, validated on DIOR test (V2-Mac). On the reused 1,000-row sample, it passed all four checks at 75.2% exact and 1.349 MAE. Exact accuracy was 96.0% on absent objects and 54.4% on present objects, versus 55.4% for Mac base Qwen on present objects.",
+    "evidence_path": "results/counting/v2/REPORT.md",
+    "commit": "13c4989ea350774558a3082385a5bbe8e83b269a"
+  },
+  {
+    "name": "Grounding",
+    "status": "validated",
+    "why": "Grounding V1 passed the preregistered Kaggle gate on DIOR-RSVG and VRSBench. Grounding also passed the preregistered offline Mac parity check.",
+    "evidence_path": "results/grounding/adapter/REPORT.md",
+    "commit": "f1fa7ec2f71046c3ba937c95c381e03cd0f5a32b"
+  },
+  {
+    "name": "Flood water",
+    "status": "experimental",
+    "why": "The Sentinel-1 Otsu method scored 0.631 IoU against a 0.65 gate.",
+    "evidence_path": "outputs/T07c-flood.md",
+    "commit": "7ffe13027e5e09d92ddb44bff220f485c23c880a"
+  },
+  {
+    "name": "Optical–SAR fusion",
+    "status": "experimental",
+    "why": "The provider computes deterministic indices and backscatter summaries.",
+    "evidence_path": "core/tool_status.json",
+    "commit": "1273a83ef58c8a4b6857ba1e24c560d3ede4f638"
+  },
+  {
+    "name": "Audit trail",
+    "status": "live",
+    "why": "The app records executions in a hash-chained trace history.",
+    "evidence_path": "orchestrator/trace.py",
+    "commit": "7bfb1790ad92a8e63225d6475f1d2975ef0e43c2"
+  }
+]

@@ -1,0 +1,90 @@
+{
+  "preregistration": "ce9e673",
+  "runtime": {
+    "runtime": "mps-fp16-sdpa",
+    "base_revision": "66285546d2b821cf421d4f5eb2576359d3770cd3",
+    "macos": "27.2.1",
+    "machine": "arm64",
+    "versions": {
+      "torch": "2.15.0",
+      "transformers": "5.23.0",
+      "accelerate": "1.16.0",
+      "peft": "0.21.3",
+      "Pillow": "11.3.0",
+      "safetensors": "0.8.0",
+      "huggingface-hub": "2.4.0"
+    }
+  },
+  "tasks": {
+    "grounding": {
+      "agreement_hits": 193,
+      "mac_accuracy_hits": 98,
+      "kaggle_accuracy_hits": 96,
+      "rows": 200,
+      "median_seconds": 2.0803774795022036,
+      "mean_seconds": 2.100255611450448,
+      "adapter_sha256": "59ef1a9264e819a2e882e76163ae4d0cc63190f3aa3ed59ed6f0469c735d27d8",
+      "receipt_sha256": "cdf86ddc31b48f48e683dff4f4dc636e1ccc4ea9950c238e16ab92284d3728b0",
+      "kaggle_rows_sha256": "1850a59ee354cb68c46cb9f0a98470f0ebc34630e5107e1f7ea3589c52512e88",
+      "verdict": "PASS"
+    },
+    "counting": {
+      "agreement_hits": 170,
+      "mac_accuracy_hits": 149,
+      "kaggle_accuracy_hits": 141,
+      "rows": 200,
+      "median_seconds": 1.4466542084992398,
+      "mean_seconds": 1.4661380497749996,
+      "adapter_sha256": "d43e6bab402bb521385b5318308a8f507988f858ce7d2e96829360ce3681a579",
+      "receipt_sha256": "6714e0ba41d6474604f35bd31ab8142e8afddc5976f8896a9e23da17bdfcd3b1",
+      "kaggle_rows_sha256": "fcac24f818eaef149d2f2e93798fa2e4d2342314f36d9a579d84d2b842ab4c13",
+      "verdict": "FAIL"
+    }
+  },
+  "memory": {
+    "both_adapters_loaded": true,
+    "sampled_peak_mps_driver_bytes": 9238921216,
+    "process_peak_rss_bytes": 3733929984
+  },
+  "inputs": {
+    "counting_rows_sha256": "88f5ca233678bc638d29afc2d8b2e1caacc2bbfb0b9f3f6f1ea578b4b6028ffe",
+    "dior_zip_sha256": "7a386a56ba815333627d89d3b8b372d1af2a07b78955c017530ec62b7f1e0540",
+    "dior_zip_bytes": 7423852627
+  },
+  "switch_probe": {
+    "base_loads": 1,
+    "same_parameter_storage": true,
+    "mps_recommended_max_bytes": 12713115648,
+    "paths": {
+      "counting": {
+        "questions": 10,
+        "mean_seconds": 1.445620837599563,
+        "median_seconds": 1.439797353999893,
+        "max_seconds": 1.5108914589945925
+      },
+      "grounding": {
+        "questions": 10,
+        "mean_seconds": 2.0912194041004115,
+        "median_seconds": 2.0897503744999995,
+        "max_seconds": 2.5364294160026475
+      },
+      "vqa": {
+        "questions": 10,
+        "mean_seconds": 3.548303166799451,
+        "median_seconds": 3.549436812500062,
+        "max_seconds": 3.969917499998701
+      }
+    }
+  },
+  "system_memory": {
+    "samples": 3101,
+    "minimum_available_bytes": 888766464,
+    "minimum_available_switch_bytes": 893452288,
+    "swap_used_before": "249.56M",
+    "swapins_before": 3333585,
+    "swapouts_before": 3752198,
+    "swap_used_after": "4710.31M",
+    "swapins_after": 3729641,
+    "swapouts_after": 4436726
+  }
+}

@@ -16,7 +16,7 @@ for (const [name, outcome, phrases] of examples) {
     const capabilities = page.getByRole("complementary", { name: "Capabilities" });
     await expect(capabilities.getByText("Experimental", { exact: true }).first()).toBeVisible();
     await expect(capabilities.getByText("Change QA")).toHaveCount(0);
-    await expect(capabilities.getByText("Requires CUDA")).toHaveCount(process.env.SATQUERY_VQA_MLX === "1" ? 1 : 2);
+    await expect(capabilities.getByText("Counting", { exact: true })).toBeVisible();
 
     const upcomingAnswer = page.waitForResponse((response) =>
       response.request().method() === "POST" && new URL(response.url()).pathname === "/ask",
@@ -38,7 +38,7 @@ for (const [name, outcome, phrases] of examples) {
 
 test("upload a GeoTIFF and submit a typed question", async ({ page }) => {
   await page.goto("/ask");
-  await page.getByLabel("Upload GeoTIFF").setInputFiles(resolve("../tests/fixtures/mumbai-s2-cloudy-v2.tif"));
+  await page.getByLabel("Upload image").setInputFiles(resolve("../tests/fixtures/mumbai-s2-cloudy-v2.tif"));
   await expect(page.getByRole("combobox", { name: "Scene", exact: true })).toHaveValue(/^upload_/);
   await page.getByRole("textbox", { name: "Question" }).fill("Describe the land cover");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
@@ -60,10 +60,10 @@ async function askAt(page: Page, { place, start, end, sensor = "S2" }: {
   return page.getByRole("region", { name: "Result", exact: true });
 }
 
-test("Mac VQA answers a presence question and refuses counting", async ({ page }) => {
+test("B13 Mac VQA answers presence and counting requests the shared MPS profile", async ({ page }) => {
   test.skip(process.env.SATQUERY_VQA_MLX !== "1", "Enable the pinned Mac VQA worker");
   await page.goto("/ask");
-  await page.getByLabel("Upload GeoTIFF").setInputFiles(resolve("../tests/fixtures/punjab-s2.tif"));
+  await page.getByLabel("Upload image").setInputFiles(resolve("../tests/fixtures/punjab-s2.tif"));
   await expect(page.getByRole("combobox", { name: "Scene", exact: true })).toHaveValue(/^upload_/);
   const question = page.getByRole("textbox", { name: "Question" });
   const submit = page.getByRole("button", { name: "Ask", exact: true });
@@ -75,10 +75,29 @@ test("Mac VQA answers a presence question and refuses counting", async ({ page }
   const answer = await (await response).json();
   expect(answer.primary?.tool).toBe("vqa_b13_mlx");
   expect(answer.primary.value.answer.trim()).toMatch(/^(yes|no)$/i);
-  await expect(result.getByText(/RSVQA-LR fresh test \(n=400\): B13 73\.25%/)).toBeVisible();
-  await question.fill("How many roads are there?");
+  await expect(result.getByRole("paragraph").filter({ hasText: /RSVQA-LR fresh test \(n=400\): B13 73\.25%/ })).toBeVisible();
+  await page.getByLabel("Upload image").setInputFiles(resolve("../data/demo/grounding/07272.jpg"));
+  await expect(page.getByRole("combobox", { name: "Scene", exact: true })).toHaveValue(/^upload_/);
+  await question.fill("How many ships are there?");
   await submit.click();
-  await expect(result.getByText("counting is not image-based in this model", { exact: true })).toBeVisible();
+  await expect(result.getByText("Unavailable live; Kaggle-validated results only. Enable the offline Apple MPS profile.", { exact: true }).first()).toBeVisible();
+});
+
+test("counting reports an unavailable host without showing a number", async ({ page, request }) => {
+  const response = await request.get("http://127.0.0.1:8000/capabilities");
+  const { capabilities } = await response.json();
+  const counting = capabilities.find((cap: { capability: string }) => cap.capability === "counting");
+  test.skip(counting.available, "This test covers runtime unavailability");
+  await page.goto("/ask");
+  await page.getByLabel("Upload image").setInputFiles(resolve("../data/demo/grounding/07272.jpg"));
+  await expect(page.getByRole("combobox", { name: "Scene", exact: true })).toHaveValue(/^upload_/);
+  await page.getByRole("textbox", { name: "Question" }).fill("How many ships are in this image?");
+  const reply = page.waitForResponse((answer) =>
+    answer.request().method() === "POST" && new URL(answer.url()).pathname === "/ask");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  const answer = await (await reply).json();
+  expect(answer.primary).toBeNull();
+  await expect(page.getByRole("region", { name: "Result", exact: true }).getByText(counting.reason, { exact: true }).first()).toBeVisible();
 });
 
 async function expectSceneProvenance(result: Locator, strictLive: boolean) {

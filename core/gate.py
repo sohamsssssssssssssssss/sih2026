@@ -5,8 +5,11 @@ from typing import Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from core.adapter_domain import INPUT_REFUSAL, UPLOADED_IMAGE, refused_input
+from core.counting import COUNTING_TOOL, COUNT_UNSUPPORTED_CLASS, requested_class
+from core.grounding import GROUNDING_TOOL
 from core.registry import ToolRegistry, UnknownTool
-from core.router import CHANGE_UNSUPPORTED, COUNT_UNSUPPORTED, NON_IMAGERY, VQA_MLX, Route, temporal_question
+from core.router import CHANGE_UNSUPPORTED, NON_IMAGERY, VQA_MLX, Route, temporal_question
 from core.schema import Evidence, Query, RefusalReason, Scene
 
 # PROVISIONAL guards, not calibrated accuracy cutoffs; ROUTER_SPEC.md records why.
@@ -72,17 +75,21 @@ def evaluate(query: Query, scene: Scene, choice: Route, registry: ToolRegistry, 
         return GateDecision(selected, mode, reason, tuple(events))
 
     if (choice.intent == "change" or query.qtype == "change" or second_scene is not None
-            or temporal_question(query.text, vqa_mlx=choice.intent in {"vqa", "count_unsupported"})):
+            or temporal_question(query.text, vqa_mlx=choice.intent in {"vqa", "count"})):
         selected = None
         return refuse("not_answerable", policy="change_unsupported", reference="T18", detail=CHANGE_UNSUPPORTED)
-    if choice.intent == "count_unsupported":
-        return refuse("not_answerable", policy="vqa_count_unsupported", detail=COUNT_UNSUPPORTED)
     if NON_IMAGERY.search(query.text) or choice.intent == "not_answerable":
         return refuse("not_answerable")
+    adapter = selected in {COUNTING_TOOL, GROUNDING_TOOL}
+    if adapter and refused_input(scene.sensor, scene.bands):
+        return refuse("not_answerable", tool=selected, policy="adapter", detail=INPUT_REFUSAL)
+    pixel_only = scene.source.startswith(UPLOADED_IMAGE)
+    if pixel_only and not adapter and choice.intent not in {"general", "vqa"}:
+        return refuse("not_answerable", policy="adapter", detail="This tool requires a georeferenced scene.")
     event("answerability", "pass")
     event("second_date", "not_applicable")
     scenes = (scene,)
-    for index, item in enumerate(scenes):
+    for index, item in enumerate(scenes if not pixel_only else ()):
         event("region_threshold", "used", scene=index, threshold=list(thresholds.india_bounds), provenance="PROVISIONAL")
         try:
             from rasterio.warp import transform_bounds
@@ -140,7 +147,8 @@ def evaluate(query: Query, scene: Scene, choice: Route, registry: ToolRegistry, 
         return refuse("tool_disabled", tool=selected)
     if selected == VQA_MLX and (reason := tool.unavailable_reason):
         return refuse("tool_missing", tool=selected, policy="vqa_unavailable", detail=reason)
-    event("tool_available", "pass", tool=selected, status=tool.status.status)
+    if not adapter:
+        event("tool_available", "pass", tool=selected, status=tool.status.status)
     if selected == "landcover":
         required = (("VV", "VH", "B02", "B03", "B04", "B08") if mode == "S1S2" else
                     ("VV", "VH") if mode == "S1" else ("B02", "B03", "B04", "B08"))
@@ -165,10 +173,18 @@ def evaluate(query: Query, scene: Scene, choice: Route, registry: ToolRegistry, 
             return refuse("bands_missing", needs=required_sensors, missing_bands=missing, scene=index)
         event("bands", "pass", required=list(required), scene=index)
         if query.needs_gsd_m is not None:
+            if pixel_only:
+                return refuse("not_answerable", policy="adapter", detail="This image has no ground sampling distance.")
             event("gsd_threshold", "used", threshold=query.needs_gsd_m,
                   observed=item.gsd_m, provenance="Query.needs_gsd_m", scene=index)
             if item.gsd_m > query.needs_gsd_m:
                 return refuse("gsd_too_coarse", scene=index)
+    if adapter:
+        if selected == COUNTING_TOOL and requested_class(query.text) is None:
+            return refuse("not_answerable", tool=selected, policy="adapter", detail=COUNT_UNSUPPORTED_CLASS)
+        if reason := tool.unavailable_reason:
+            return refuse("tool_missing", tool=selected, policy="adapter", detail=reason)
+        event("tool_available", "pass", tool=selected, status=tool.status.status)
     if not training_stats and selected in DETERMINISTIC:
         event("ood", "not_applicable")
     else:

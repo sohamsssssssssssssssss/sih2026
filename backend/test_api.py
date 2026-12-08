@@ -24,6 +24,7 @@ from backend.main import app
 from backend.routes import analyze as analyze_routes
 from backend.schemas import MAX_QUESTION_LENGTH
 from models.base import ModelReadiness
+from models.counting import CUDA_REQUIRED, CountingModel
 from models.qwen_vl import QwenVLModel
 from core.router import CHANGE_UNSUPPORTED
 from orchestrator import capabilities
@@ -147,9 +148,11 @@ def test_cuda_limits_do_not_degrade_runnable_tools(
     for model in (QwenVLModel, GroundingDINOModel):
         monkeypatch.setattr(model, "readiness", lambda _: ModelReadiness(False, reason, "Provider unavailable."))
 
+    monkeypatch.setattr(CountingModel, "readiness", lambda _: ModelReadiness(False, "CUDA_UNAVAILABLE", CUDA_REQUIRED))
     body = client.get(endpoint).json()
     assert body["status"] == "ready"
-    assert body["unavailable_on_host"] == {"qwen2.5vl-3b": "Requires CUDA", "grounding-dino-swint": "Requires CUDA"}
+    assert body["unavailable_on_host"] == {"qwen2.5vl-3b": "Requires CUDA", "grounding-dino-swint": "Requires CUDA",
+                                         CountingModel.name: CUDA_REQUIRED}
     assert body["disabled_by_decision"] == {"change-deterministic": CHANGE_UNSUPPORTED}
     checks = body["checks"]["capabilities"] if endpoint == "/api/health" else body["capability_checks"]
     assert set(checks) == {"optical_sar"}
@@ -1346,6 +1349,7 @@ def test_capabilities_endpoint_reports_truthful_availability(
             {"name": "grounding", "registered": True, "available": True, "state": "AVAILABLE", "provider": "grounding-dino-swint", "reason_code": None, "detail": None},
             {"name": "change_vqa", "registered": True, "available": False, "state": "UNAVAILABLE", "provider": "change-deterministic", "reason_code": "not_answerable", "detail": CHANGE_UNSUPPORTED},
             {"name": "optical_sar", "registered": True, "available": True, "state": "AVAILABLE", "provider": "optical-sar-deterministic", "reason_code": None, "detail": None},
+            {"name": "counting", "registered": True, "available": True, "state": "AVAILABLE", "provider": CountingModel.name, "reason_code": None, "detail": None},
         ]
     }
 

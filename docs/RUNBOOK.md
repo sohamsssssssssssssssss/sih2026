@@ -1,5 +1,24 @@
 # SatQuery Mac demo runbook
 
+**Always run Python as `.venv/bin/python` from the checkout.** Never use the system `python3`: it is a different interpreter (3.14) without the pinned packages, and tests and tools quietly behave differently under it.
+
+## Finale morning
+
+1. Restart the Mac. Don't open Codex, Antigravity, Claude Desktop, Spotify, Docker/OrbStack, Ollama or other agent sessions. Keep only Terminal and one browser.
+2. In Terminal, check that ports 3000 and 8000 are free, then start the demo in the shared profile:
+
+   ```bash
+   cd ~/sih2026-integ
+   export SATQUERY_QWEN_MODEL_DIR="$HOME/Models/qwen2.5-vl-3b-pinned"
+   export SATQUERY_GROUNDING_ADAPTER_DIR="$HOME/Downloads/grounding-train/adapter"
+   export SATQUERY_COUNTING_ADAPTER_DIR="$HOME/Downloads/counting-train/adapter"
+   SATQUERY_MAC_ADAPTERS=1 SATQUERY_VQA_MLX=0 SATQUERY_OFFLINE=1 bash scripts/run-demo.sh
+   ```
+
+3. In a second Terminal window, run `cd ~/sih2026-integ && make demo-check`. Every item must print PASS and the last line must read `ALL PASS`. The first question loads the 7.5 GB base, so the check takes about a minute. It also warms the model, so the first question on stage is fast.
+4. Open one browser tab at [Ask](http://127.0.0.1:3000/ask) and nothing else.
+5. When uploading, choose **Optical aerial or satellite image** only for DIOR-style optical tiles. For any other image, choose **Unknown or other image**. Domain labels follow that declaration (see End-to-end demo check below).
+
 ## DEMO SETUP
 
 Quit Antigravity, Claude Desktop, OpenCode, VS Code, Cursor, Windsurf, other agent sessions, Docker/OrbStack, Ollama, and extra applications. Keep Terminal or iTerm, Finder, and one browser. The controlling terminal session may have claude-mem helpers. Record those helpers during a memory check.
@@ -18,10 +37,134 @@ Ports 3000 and 8000 must be free before launch. Use the backend environment from
 
 ## Start and warm up
 
-1. From the checkout, run `bash scripts/run-demo.sh`. This enables `SATQUERY_VQA_MLX=1` by default. The backend starts one worker, checks the pinned weights, and warms it up before serving. Set `SATQUERY_VQA_MLX=0` for a demo without the Mac worker.
+1. From the checkout, run `bash scripts/run-demo.sh`. It builds the frontend, checks that the build produced `frontend/.next/BUILD_ID`, then starts the backend and runs `next start`. It checks both ports before and after the build and prints the Ask URL after both servers respond. Set `SATQUERY_VQA_MLX=0` to turn off the pinned backend worker, which is enabled by default and warms up before the backend serves. Use `bash scripts/run-demo.sh --dev` for hot reload. Next.js puts development output in `frontend/.next/dev` and can regenerate the route type imports when switching modes.
 2. Open [Ask](http://127.0.0.1:3000/ask) in the single browser. Confirm that Single-image VQA is available. If the worker is unavailable, check the backend startup log and the paths above.
 3. Upload the bundled `tests/fixtures/punjab-s2.tif` and ask “Are there roads in the image?” Confirm that the result displays its experimental label.
 4. Clear the selected scene, enter Ludhiana, choose Sentinel-2, and select 2026-10-01 through 2026-11-17. Ask “What is the land cover?” Confirm the Live scene badge or read the cached-fallback message.
 5. Stop the demo with Ctrl-C in the terminal that launched it. The launcher and backend stop their child processes.
 
 See the [fresh-test gate](gates/VQA-MAC-FRESH-TEST.md) and [measurements](../results/vqa-mac-fresh-test/REPORT.md) for the release evidence.
+
+## Frontend process memory
+
+On the demo Mac, the Next.js server's median RSS was **386.9 MiB in dev** and **117.2 MiB in production**. Each mode was started separately with the Mac VQA worker off. After the launcher reported readiness, the measurement made five `/ask` HTTP requests one second apart and read `ps -o rss=` for the listener on port 3000 after each request. This measured the frontend process alone. [RSS samples and verification](plan/INTEGRATION_LOG.md#22-nov-2026--stage-1-smoke-and-production-demo)
+
+With the demo stopped and Google Chrome installed, run `SATQUERY_VQA_MLX=1 npm --prefix frontend run test:e2e` to exercise the production launcher. Run `SATQUERY_OFFLINE=1 npm --prefix frontend run test:e2e -- --grep "offline fallback"` for the separate offline case.
+
+## Serve Counting V2
+
+Run the backend on a Linux NVIDIA CUDA host with the [GPU dependencies](../deploy/requirements-gpu.txt). Use the pinned Qwen base files from the private Kaggle input `sohamssssss/satquery-qwen-pinned` and the complete sealed final `adapter/` directory from Kaggle run `notebook714b8d99bb`. Keep both outside Git and mount them read-only if using a container.
+
+Set `SATQUERY_QWEN_MODEL_DIR` to the base directory and `SATQUERY_COUNTING_ADAPTER_DIR` to the adapter directory containing `ARTIFACT.json`. For the GPU Compose setup, place the final adapter directory at `counting-v2-adapter/` under the mounted models root. Start the backend and check Counting on Capabilities. On an optical image, ask “How many ships are in this image?” A malformed reply produces “No answer”. Live counting is available with the matching offline Apple MPS profile. Mac config, validated on DIOR test (V2-Mac), passed all four checks at 75.2% exact on the reused 1,000-row sample. The Mac-to-Kaggle parity decision remains FAIL. [V2-Mac report](../results/counting/v2-mac/REPORT.md) · [Mac parity and shared memory](../results/mac-adapter-parity/REPORT.md).
+
+## Offline Mac grounding and counting parity
+
+Use the [preregistered decision rules](gates/MAC-ADAPTER-PARITY.md). The harness opens the same sealed adapters and shared FP16 MPS provider as the app, with no bitsandbytes and with CPU fallback disabled. It emits an aggregate report only. The app checks grounding against the PASS in `results/mac-adapter-parity/REPORT.json` and counting against the sealed independent PASS in `results/counting/v2-mac/scores.json`. Live use requires matching artifacts, platform and runtime versions.
+
+Keep these inputs outside Git. Paths are examples and can be changed by environment variables or arguments.
+
+| Input | Expected path or contents |
+| --- | --- |
+| Pinned Qwen base | `~/Models/qwen2.5-vl-3b-pinned/`, including both safetensors shards, their index, processor and tokenizer files |
+| Grounding adapter | `~/Downloads/grounding-train/adapter/` from notebook426e9d4e36 |
+| Counting adapter | `~/Downloads/counting-train/adapter/` from notebook714b8d99bb |
+| Both adapter directories | The entire sealed final directory, including `ARTIFACT.json`, `adapter_config.json`, `adapter_model.safetensors`, and all other files named in the receipt |
+| Grounding eval | `~/Datasets/satquery-grounding-v1/satquery-grounding-baseline-pack.zip` or the extracted pack directory with its original `MANIFEST.json`, `items.jsonl`, and images. Pass the frozen Kaggle `grounding-adapter-eval/adapter-eval.jsonl` as the reference. |
+| Counting eval | Frozen private `eval-v2.jsonl` from `sohamssssss/satquery-counting-v2-rows` and `counting-v2-eval/adapter-real.jsonl` from the Kaggle eval. For images, pass the pinned original archive as `DIOR-VOC-pinned.zip` (7,423,852,627 bytes, SHA-256 `7a386a56ba815333627d89d3b8b372d1af2a07b78955c017530ec62b7f1e0540`) or the exact frozen V2 `counting-pack.tar` (SHA-256 `035adab38dd1a1a3ebba097f38351f282ae7c6a0b751b3bcd8d9477b5f3cb53b`). Optionally pass an extracted JPEG directory with `--counting-folder` for byte comparison. |
+
+On the Mac, use a Python environment with PyTorch MPS, Transformers, PEFT, Accelerate, Safetensors and Pillow. The completed parity report records the tested versions. Stop the demo before measuring, then run with both adapters preloaded to measure shared memory:
+
+```bash
+export SATQUERY_QWEN_MODEL_DIR="$HOME/Models/qwen2.5-vl-3b-pinned"
+export SATQUERY_GROUNDING_ADAPTER_DIR="$HOME/Downloads/grounding-train/adapter"
+export SATQUERY_COUNTING_ADAPTER_DIR="$HOME/Downloads/counting-train/adapter"
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTORCH_ENABLE_MPS_FALLBACK=0
+
+.venv/bin/python -m eval.mac_adapter_parity --task both \
+  --grounding-pack "$HOME/Datasets/satquery-grounding-v1/satquery-grounding-baseline-pack.zip" \
+  --grounding-reference "$HOME/Downloads/grounding-adapter-eval/adapter-eval.jsonl" \
+  --counting-pack "$HOME/Datasets/DIOR-VOC/DIOR-VOC-pinned.zip" \
+  --counting-rows "/private/tmp/satquery-counting-v2-rows/eval-v2.jsonl" \
+  --counting-reference "$HOME/Downloads/counting-v2-eval/adapter-real.jsonl" \
+  --output "/private/tmp/mac-adapter-parity-both.json"
+```
+
+Use `--task grounding` or `--task counting` with only that task’s arguments for a single-adapter check. Read both peak figures separately because MPS and process memory use the same unified memory pool. After recording the aggregate report, run `SATQUERY_MAC_ADAPTERS=1 bash scripts/run-demo.sh` with the same artifact paths. This profile uses the shared base for ordinary Qwen VQA and skips the separate B13 MLX worker. The regular launcher retains the B13 path. The shared profile measured 0.83 GiB minimum system headroom with the demo servers stopped. [Three-path timing and memory measurements](../results/mac-adapter-parity/REPORT.md).
+
+In Ask, choose the input type when uploading an image. The rules mark an answer **validated domain** when the image has three native RGB channels, the uploader identifies it as optical aerial or satellite imagery, and the requested DIOR class or normalized Grounding V1 expression is in the frozen evaluation vocabulary. Other accepted inputs are **outside tested domain, unverified**. SAR and inputs with extra spectral bands are refused. The rules rely on input format and uploader declaration. They use no learned imagery classifier.
+
+## Automated memory soak
+
+`eval.mac_demo_soak` runs the 30-question soak below with no clicking. It records available memory before any server starts, starts the instrumented backend and the production frontend, and drives one headless Chrome tab. It records each question's latency, answer, tool and memory, then stops both servers. Stop the demo before running it, and build the frontend first (next section):
+
+```bash
+cd ~/sih2026-integ
+export SATQUERY_QWEN_MODEL_DIR="$HOME/Models/qwen2.5-vl-3b-pinned"
+export SATQUERY_GROUNDING_ADAPTER_DIR="$HOME/Downloads/grounding-train/adapter"
+export SATQUERY_COUNTING_ADAPTER_DIR="$HOME/Downloads/counting-train/adapter"
+.venv/bin/python -m eval.mac_demo_soak --output-dir "$(mktemp -d /private/tmp/satquery-soak.XXXXXX)/run"
+```
+
+It prints the aggregate summary and writes `soak.json` and `samples.jsonl`. It exits non-zero unless all 30 answers come from the expected tools.
+
+**Accepted floor (clean Mac, 9 Dec 2026, after restart):** 30/30 answered, minimum free memory ~1.54 GB (1,542,406,144 B = 1.44 GiB). The 3 GiB target is **not met** on 16 GB. This is a known limit.
+
+The table below was measured 3–4 Dec 2026 with other desktop apps still open (not a clean run). [Full report](../results/mac-demo-memory/REPORT.md).
+
+| | Before (80a2b0a) | Now |
+| --- | ---: | ---: |
+| Minimum available | 1.32 GiB | 1.61 GiB |
+| MPS driver, peak during a request | 8.60 GiB | 8.59 GiB |
+| MPS driver, idle between requests | 8.55 GiB | 7.46 GiB |
+| Backend RSS, cold load / warm | 3.96 / 0.55 GiB | 4.79 / 0.58 GiB |
+| Warm latency: counting / grounding / VQA | 1.52 / 2.59 / 1.47 s | 1.57 / 2.61 / 1.50 s |
+
+The fp16 weights hold 7.05 GiB, and a request needs up to ~1.5 GiB more. Getting further below that requires output-changing options that need new gates (listed in the report). None is applied.
+
+## End-to-end demo check
+
+With the demo servers running, `make demo-check` (`.venv/bin/python -m eval.demo_check`) asks fixed questions on the repo's demo scenes and prints PASS/FAIL for:
+
+- counting, grounding (box inside the image) and yes/no VQA on `data/demo/grounding/07272.jpg`
+- the refusal of 07272.jpg uploaded as SAR and of the 4-band `tests/fixtures/punjab-s2.tif`
+- the "outside tested domain, unverified" label on a non-DIOR LoveDA image uploaded as "Unknown or other image"
+
+It also records, as INFO, that the same LoveDA image declared optical aerial gets "validated domain". The label follows the uploader's declaration.
+
+## Measure memory after a fresh restart
+
+The automated soak above replaces the two-window manual procedure in this section. Use the manual procedure only if headless Chrome is unavailable.
+
+
+Build the frontend before restarting so the build does not affect the measurement:
+
+```bash
+cd ~/sih2026-integ
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 npm --prefix frontend run build -- --webpack
+```
+
+After restarting, leave Codex and other applications closed. Use Terminal to start the production frontend and the instrumented Ask backend. Open just one browser tab once both servers are ready. In the first Terminal window, run:
+
+```bash
+cd ~/sih2026-integ
+export SATQUERY_QWEN_MODEL_DIR="$HOME/Models/qwen2.5-vl-3b-pinned"
+export SATQUERY_GROUNDING_ADAPTER_DIR="$HOME/Downloads/grounding-train/adapter"
+export SATQUERY_COUNTING_ADAPTER_DIR="$HOME/Downloads/counting-train/adapter"
+export SATQUERY_MAC_ADAPTERS=1 SATQUERY_MAC_GROUNDING=1 SATQUERY_VQA_MLX=0 SATQUERY_OFFLINE=1
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTORCH_ENABLE_MPS_FALLBACK=0
+measurement_dir=$(mktemp -d /private/tmp/satquery-finale.XXXXXX)
+printf 'Memory report will be written to %s/memory.json\n' "$measurement_dir"
+.venv/bin/python -m eval.mac_demo_memory --output "$measurement_dir/memory.json"
+```
+
+In the second Terminal window, run:
+
+```bash
+cd ~/sih2026-integ
+SATQUERY_INTERNAL_API_URL=http://127.0.0.1:8000 NEXT_TELEMETRY_DISABLED=1 \
+  npm --prefix frontend run start -- --hostname 127.0.0.1 --port 3000
+```
+
+Open [Ask](http://127.0.0.1:3000/ask). Confirm that Counting and Grounding are available on this host before treating the soak as a three-path measurement. Upload `data/demo/grounding/07272.jpg` as optical aerial imagery. Ask “How many ships are in this image?”, “Locate a yellow ship.” and “Are there boats visible in the image?” in that order. Wait for each response before submitting the next and repeat the cycle ten times in the same tab. Confirm that each path served a result and leave the browser tab open while you stop the backend with Ctrl-C.
+
+Read the printed JSON or run `cat "$measurement_dir/memory.json"` in the first window. It reports minimum available system memory from 250 ms samples, sampled peak MPS driver allocation, backend peak RSS and resident adapters. For a complete three-path soak, confirm both adapters are resident and compare minimum available memory with 3 GiB (3,221,225,472 bytes). A result below 3 GiB with all answers correct is the accepted limit recorded under “Automated memory soak”.

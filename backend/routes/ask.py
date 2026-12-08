@@ -1,13 +1,14 @@
 """Contract-based /ask routes on the existing FastAPI application."""
 import asyncio
+import json
 from pathlib import Path
 import threading
 from time import monotonic
-from typing import Annotated
+from typing import Annotated, Literal
 
 import httpx
 
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
@@ -15,6 +16,7 @@ from backend.ask_service import AskService, memory
 from backend.fresh_scenes import (FreshRequest, ProviderError, SceneUnavailable,
                                   backup_for, fetch_chip, offline, resolve_point)
 from backend.services import InvalidImageUpload, SceneNotFound, health_capabilities
+from core.adapter_domain import RULES_NOTE
 from core.registry import capability_state, CAPABILITY_TOOLS
 from core.schema import Answer
 from core.schema_version import SCHEMA_VERSION
@@ -154,7 +156,8 @@ def demo_fixture(fixture: str):
 
 
 @router.post('/scenes',status_code=201)
-async def upload(request:Request,file:UploadFile=File(...)):
+async def upload(request: Request, file: UploadFile = File(...),
+                 modality: Literal["unknown", "aerial", "sar"] = Form("unknown")):
     runtime=service(request)
     chunks=[];size=0
     try:
@@ -164,7 +167,7 @@ async def upload(request:Request,file:UploadFile=File(...)):
                 if size>runtime.config.upload_limit: raise HTTPException(413,'GeoTIFF exceeds the 200 MiB upload limit')
                 chunks.append(chunk)
             loop=asyncio.get_running_loop()
-            return await loop.run_in_executor(runtime.executor,runtime.scenes.upload,b''.join(chunks))
+            return await loop.run_in_executor(runtime.executor,runtime.scenes.upload,b''.join(chunks),modality)
     except InvalidImageUpload as error: raise HTTPException(422,str(error)) from error
     finally:
         await file.close()
@@ -173,7 +176,10 @@ async def upload(request:Request,file:UploadFile=File(...)):
 @router.get('/capabilities')
 def capabilities(request:Request):
     runtime=service(request)
-    return {'capabilities':[capability_state(name,registry=runtime.registry) for name in CAPABILITY_TOOLS],
+    evidence = Path(__file__).resolve().parents[2] / "docs/evidence/capabilities.json"
+    return {'evidence': json.loads(evidence.read_text(encoding="utf-8")),
+            'domain_rules': RULES_NOTE,
+            'capabilities':[capability_state(name,registry=runtime.registry) for name in CAPABILITY_TOOLS],
             'tools':[t.status.model_dump(mode='json') for t in runtime.registry.list()]}
 
 

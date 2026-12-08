@@ -64,6 +64,18 @@ def upload(client,data=None):
     return response.json()['upload_id']
 
 
+def upload_photo(client, mode="RGB", modality="unknown", image_format="PNG"):
+    from io import BytesIO
+    from PIL import Image
+
+    data = BytesIO()
+    Image.new(mode, (8, 8)).save(data, format=image_format)
+    mime = f"image/{image_format.lower()}"
+    response = client.post("/scenes", data={"modality": modality}, files={"file": ("synthetic", data.getvalue(), mime)})
+    assert response.status_code == 201, response.text
+    return response.json()["upload_id"]
+
+
 def ask(client,ref,question='Map flood water',**extra):
     return client.post('/ask',json={'question':question,'scene_ref':ref,**extra})
 
@@ -244,7 +256,7 @@ def test_trace_tamper_reverified_on_read_and_blocks_execution(api):
     assert tool.calls==1
 
 
-@pytest.mark.parametrize('data,reason',[(b'not a raster','GeoTIFF'),
+@pytest.mark.parametrize('data,reason',[(b'not a raster','still image'),
     (tiff(crs=None),'CRS'),(tiff(bands=(None,None)),'band'),
     (tiff(units=None),'units'),(tiff(bands=('banana','VH')),'band'),
     (tiff(all_nodata=True),'valid pixels')])
@@ -301,7 +313,7 @@ def test_threshold_file_changes_gate_and_adapter_consistently(api):
     client,runtime,_=api
     runtime.thresholds=Thresholds(cloud_pct=20)
     # Count requires optical and has no authorized radar alternative.
-    ref=upload(client,tiff(bands=('B02','B03','B04','B08'),units='reflectance_x1e4',cloud=30))
+    ref=upload(client,tiff(bands=('B02','B03','B04'),units='reflectance_x1e4',cloud=30))
     a=ask(client,ref,'Count cars').json()
     assert a['refusal_reason']=='cloud' and a['evidence'][-1]['needs_sensor']==['S1']
 
@@ -523,7 +535,7 @@ def test_mlx_vqa_routes_visual_questions(api, question):
     assert event["latency_ms"] >= 0
 
 
-def test_mlx_vqa_refuses_count_and_unavailable_worker(api):
+def test_mlx_vqa_leaves_counts_to_counting_provider_and_reports_unavailable_worker(api, monkeypatch):
     from unittest.mock import Mock
 
     from core.tools.vqa_b13_mlx import B13MLXTool, UNAVAILABLE
@@ -532,10 +544,113 @@ def test_mlx_vqa_refuses_count_and_unavailable_worker(api):
     worker = Mock(ready=False)
     tool = service.registry.register(B13MLXTool(worker))
     scene = {"pack_id": "fresh-backups", "patch_id": "ludhiana-s2"}
-    count = ask(client, scene, "How many roads are there?").json()
-    assert (count["status"], count["text"]) == ("refused", "counting is not image-based in this model")
+    from core.tools.counting import CountingTool
+    from models.base import ModelReadiness
+    from models.counting import CUDA_REQUIRED, CountingModel
+
+    monkeypatch.setattr(CountingModel, "readiness", lambda _: ModelReadiness(False, "CUDA_UNAVAILABLE", CUDA_REQUIRED))
+    service.registry.register(CountingTool())
+    count = ask(client, upload_photo(client), "How many ships are there?").json()
+    assert (count["status"], count["text"], count["primary"]) == ("refused", CUDA_REQUIRED, None)
+    assert any(item["summary"].get("tool") == CountingModel.name for item in count["evidence"])
     missing = ask(client, scene, "Is there water?").json()
     assert (missing["refusal_reason"], missing["text"]) == ("tool_missing", UNAVAILABLE)
     capability = next(c for c in client.get("/capabilities").json()["capabilities"] if c["tool"] == tool.name)
     assert not capability["available"] and capability["reason"] == UNAVAILABLE
     worker.ask.assert_not_called()
+
+
+@pytest.mark.parametrize("count", [0, None])
+def test_ask_counts_with_adapter_and_refuses_malformed(api, monkeypatch, count):
+    from threading import Lock
+    from unittest.mock import Mock
+
+    from core.counting import COUNT_MALFORMED
+    from core.tools.counting import CountingTool
+    from models.base import ModelReadiness
+    from models.counting import CountingModel
+
+    client, service, _ = api
+    tool = service.registry.register(CountingTool())
+    service.locks[tool.name] = Lock()
+    monkeypatch.setattr(CountingModel, "readiness", lambda _: ModelReadiness(True))
+    output = {"answer": COUNT_MALFORMED, "evidence": [{"outcome": "malformed"}]}
+    if count is not None:
+        output = {"answer": "0 (ship)", "count": count, "evidence": [{"outcome": "counted"}]}
+    infer = Mock(return_value=output)
+    monkeypatch.setattr(CountingModel, "infer", infer)
+    question = "How many ships are there?"
+    result = ask(client, upload_photo(client), question).json()
+    assert infer.call_args.args[1] == question
+    if count is None:
+        assert (result["status"], result["text"], result["primary"]) == ("refused", COUNT_MALFORMED, None)
+    else:
+        assert result["primary"]["tool"] == tool.name
+        assert result["primary"]["value"]["count"] == count
+
+
+@pytest.mark.parametrize("mode, modality, question, expected", [
+    ("RGB", "aerial", "How many ships?", "validated domain"),
+    ("RGB", "unknown", "How many ships?", "outside tested domain, unverified"),
+    ("L", "aerial", "How many ships?", "outside tested domain, unverified"),
+    ("RGB", "aerial", "How many trees?", "outside tested domain, unverified"),
+    ("RGB", "sar", "How many ships?", None),
+    ("RGBA", "aerial", "How many ships?", None),
+])
+def test_uploaded_image_domain_rules_and_radar_refusal(api, monkeypatch, mode, modality, question, expected):
+    from threading import Lock
+    from unittest.mock import Mock
+
+    from core.adapter_domain import INPUT_REFUSAL
+    from core.tools.counting import CountingTool
+    from models import mac_adapters
+    from models.base import ModelReadiness
+    from models.counting import CountingModel
+
+    client, service, _ = api
+    tool = service.registry.register(CountingTool())
+    service.locks[tool.name] = Lock()
+    monkeypatch.setattr(CountingModel, "readiness", lambda _: ModelReadiness(True))
+    prediction = Mock(return_value="2")
+    monkeypatch.setattr(mac_adapters.SHARED_MPS, "predict", prediction)
+    monkeypatch.setattr(CountingModel, "_predict_cuda", prediction)
+    scene = upload_photo(client, mode=mode, modality=modality)
+    body = ask(client, scene, question).json()
+    if expected is None:
+        assert body["text"] == INPUT_REFUSAL and body["primary"] is None
+        prediction.assert_not_called()
+    else:
+        assert body["primary"]["value"]["count"] == 2
+        assert any(item["summary"].get("domain") == expected for item in body["evidence"])
+        prediction.assert_called_once()
+
+
+def test_mac_grounding_routes_to_sealed_adapter_and_refuses_sar(api, monkeypatch):
+    from threading import Lock
+    from unittest.mock import Mock
+
+    from core.adapter_domain import INPUT_REFUSAL
+    from core.tools.grounding_adapter import GroundingAdapterTool
+    from models import grounding_adapter
+    from models.base import ModelReadiness
+
+    client, service, _ = api
+    monkeypatch.setenv("SATQUERY_MAC_ADAPTERS", "1")
+    tool = service.registry.register(GroundingAdapterTool())
+    service.locks[tool.name] = Lock()
+    monkeypatch.setattr(grounding_adapter.GroundingAdapter, "readiness", lambda _: ModelReadiness(True))
+    monkeypatch.setattr(grounding_adapter, "tested_expression", lambda expression: expression == "the ship")
+    prediction = Mock(return_value="[10,20,300,400]")
+    monkeypatch.setattr(grounding_adapter.SHARED_MPS, "predict", prediction)
+    question = "Locate the ship."  # The registered template receives the expression.
+    result = ask(client, upload_photo(client, modality="aerial", image_format="JPEG"), question).json()
+    assert result["primary"]["tool"] == tool.name
+    assert prediction.call_args.args[:1] == ("grounding",)
+    assert prediction.call_args.args[3] == 64
+    assert prediction.call_args.args[2].startswith("Locate the object described by: the ship.")
+    assert any(item["summary"].get("domain") == "validated domain" for item in result["evidence"])
+    box = next(item for item in result["evidence"] if item["kind"] == "boxes")
+    assert box["summary"]["boxes"][0]["coordinates"] == [.01, .02, .3, .4]
+    radar = ask(client, upload_photo(client, modality="sar"), question).json()
+    assert radar["text"] == INPUT_REFUSAL and radar["primary"] is None
+    prediction.assert_called_once()

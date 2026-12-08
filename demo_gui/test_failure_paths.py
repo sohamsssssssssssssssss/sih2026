@@ -13,6 +13,7 @@ from streamlit.testing.v1 import AppTest
 from demo_gui import golden_assets
 from models.qwen_vl.model import QwenVLModel
 from models.base import ModelReadiness
+from models.counting import CUDA_REQUIRED, CountingModel
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_PATH = ROOT / "demo_gui/app.py"
@@ -104,6 +105,22 @@ class FailurePathTests(unittest.TestCase):
         self.assertNotIn("Answer", [item.value for item in app.subheader])
         self.assertNotIn("VERIFIED CACHED RESULT", text)
         self.assertNotIn("LIVE INFERENCE", text)
+
+    def test_counting_without_cuda_never_enters_base_vqa(self) -> None:
+        uploaded = BytesIO(self.golden_path.read_bytes())
+        uploaded.name = "synthetic.png"
+        with (
+            patch("streamlit.file_uploader", return_value=uploaded),
+            patch.object(CountingModel, "readiness", return_value=ModelReadiness(False, "CUDA_UNAVAILABLE", CUDA_REQUIRED)),
+            patch.object(QwenVLModel, "infer", side_effect=AssertionError("counting must not call base Qwen")) as base,
+        ):
+            app = AppTest.from_file(str(APP_PATH)).run(timeout=30)
+            app.radio[0].set_value("Upload a scene").run(timeout=30)
+            app.text_input[0].input("How many planes are there?").run(timeout=30)
+            app = self.ask(app)
+        base.assert_not_called()
+        self.assertIn(CUDA_REQUIRED, self.assert_safe(app))
+        self.assertNotIn("Answer", [item.value for item in app.subheader])
 
     def test_missing_golden_image_keeps_cached_result_usable(self) -> None:
         with patch.object(golden_assets, "local_golden_image", return_value=None):
