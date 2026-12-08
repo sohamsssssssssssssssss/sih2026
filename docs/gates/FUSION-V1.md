@@ -27,7 +27,7 @@ Pack `ben-pilot-20k` (BigEarthNet v2 / reBEN pilot). `MANIFEST.json` SHA-256 **`
 - **Noise field:** a 120×120 float64 standard-normal array, smoothed with `scipy.ndimage.gaussian_filter(sigma=10, mode="reflect")` (10 px = 100 m).
 - **Exact coverage:** for coverage `c`, mask the `round(c × 14,400)` pixels with the highest field values. Break ties by lower flat index.
 - **Fill:** each masked pixel is set to raw digital number **B02 = 6000, B03 = 6000, B04 = 6000, B08 = 6000** (reflectance 0.60), before the ÷10000 scaling and normalisation. All four bands share one spatial mask. S1 is never masked. These values are above the clean-train 99th percentile of each band (2938, 2768, 2934, 5560).
-- **Normalisation:** statistics come from clean train pixels only, computed as in the existing runner.
+- **Normalisation:** the cloud value is written into the raw digital numbers **before** band normalisation. Normalisation uses the existing runner's statistics, computed on clean train pixels and unchanged by the cloud.
 - **Validation and test masks:** coverage **0, 25, 50 and 75%**. One field per patch, from `numpy.random.default_rng([17, int.from_bytes(hashlib.sha256(patch_id.encode()).digest()[:8], "big")])`, thresholded at each level, so the masks are nested. The same masks apply to every model.
 - **Training augmentation:** for every model that sees S2, each sample at each step gets coverage drawn uniformly from 0 to 75% and a fresh field, from a generator seeded by the training seed. The fill is applied before the existing flips and rotations.
 
@@ -47,7 +47,7 @@ Shared by all trained models, taken from the existing runner: ResNet-18 from scr
 | Early fusion | 6 stacked channels (VV, VH, B02, B03, B04, B08), cloud augmentation on the S2 channels |
 | Mid fusion | two ResNet-18 encoders (2 and 4 channels), their 512-feature pooled outputs concatenated into one linear layer with 19 outputs, cloud augmentation on S2. About twice the parameters of the other models |
 
-**Epoch selection:** every model that sees S2 keeps the epoch with the highest validation macro mAP at 50% cloud. S1-only keeps the epoch with the highest validation macro mAP. Ties keep the earlier epoch.
+**Epoch selection:** every model that sees S2 keeps the epoch with the highest validation macro mAP at 50% cloud. S1-only keeps the epoch with the best validation macro mAP (no cloud applies to it). Ties keep the earlier epoch.
 
 ## 4. Fusion variant selection
 
@@ -66,7 +66,7 @@ Differences are selected fusion minus S2-only, on the same test masks.
 - **(a)** At 50% cloud: the difference is above 0 and the lower bound of its 95% CI is above 0.
 - **(b)** At 75% cloud: the same as (a).
 - **(c)** At 0% cloud: the fusion mAP is at least the S2-only mAP minus 0.01 (point estimate).
-- **(d)** Control at 75% cloud: permute S1 across test patches (`numpy.random.default_rng(17).permutation`), keeping S2, masks and labels in place. For late fusion this permutes the S1-only logits. The lower bound of the CI of (shuffled fusion − S2-only) must be at or below 0. This checks that the gain comes from the matched SAR.
+- **(d)** Control at 75% cloud: shuffle S1 across test patches, keeping S2, masks and labels in place. With `p = numpy.random.default_rng(17).permutation(n)`, patch `p[i]` takes the S1 of patch `p[(i + 1) % n]`, so no patch keeps its own S1. For late fusion the same mapping is applied to the S1-only logits. The lower bound of the CI of (shuffled fusion − S2-only) must be at or below 0. This checks that the gain comes from the matched SAR.
 
 The 25% level is reported and is not part of the pass rule.
 
@@ -87,7 +87,8 @@ A `fusion_landcover` route (it does not exist yet) may serve the selected varian
 ## 9. Limitations, stated before the run
 
 - One training seed. The bootstrap interval covers test sampling only, not training variance.
-- The cloud is simulated: an opaque constant fill with no thin cloud, haze or shadow. A model can detect the fill exactly, which real cloud does not allow.
+- The cloud is simulated: an opaque constant fill only, with no haze, thin cloud or cloud shadow. A model can detect the fill exactly, which real cloud does not allow.
+- Mid and late fusion have about twice the parameters of S2-only. The shuffled-S1 control (6d) is there to rule that out as the source of any gain.
 - Europe, not India.
 - The live app's cloud figure is scene-level metadata and does not measure cloud on the analysed chip.
 - Radar was still improving at epoch 30 in the clear-sky run, so its contribution may be understated.
@@ -99,3 +100,11 @@ A `fusion_landcover` route (it does not exist yet) may serve the selected varian
 About 2 GPU hours on Kaggle (T4). The three clear-sky runs took 274–342 s each.
 
 The runner is committed before the run. `results/fusion-v1/` holds **aggregates only**: macro mAP and CI per model and level, the differences and the control, the selection record, the pass/fail result per condition, the config hash, the mask generator hash, the pack manifest hash and the code commit. Per-patch logits, masks and checkpoints stay outside the repository. Their SHA-256 hashes may be recorded.
+
+## Amendment 1 (9 Dec 2026, before any code or run)
+
+- States that the cloud value is written before normalisation (section 2) and how S1-only selects its epoch (section 3).
+- Adds the parameter-count limitation (section 9).
+- Changes the shuffle in 6(d). The plain permutation registered first can leave a patch with its own S1. The replacement cannot.
+
+No threshold or pass condition changed.
