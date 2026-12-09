@@ -56,7 +56,8 @@ def test_flag_on_cloudy_s1s2_answers_from_fusion_with_label_and_trace(service, m
     events = svc.verified_trace(a['trace_id'])['events']
     fusion = next(e for e in events if e.get('outcome') == 'fusion')
     assert fusion['tool'] == 'fusion_landcover' and fusion['s1_checkpoint_sha256'] == F.CHECKPOINT_SHA256['s1']
-    assert fusion['s2_checkpoint_sha256'] == F.CHECKPOINT_SHA256['s2'] and fusion['gate_commit'] == F.GATE_COMMIT
+    assert fusion['s2_checkpoint_sha256'] == F.CHECKPOINT_SHA256['s2'] and fusion['gate_commit'] == F.GATE_COMMIT == 'f2cf37557a5551e3a74904cfb435fa12aecdbede'
+    assert fusion['results_commit'] == F.RESULTS_COMMIT == 'fcc0fb309e38056264b19689971bd67df9dac145'
     assert fusion['triggering_cloud_pct'] == 80 and fusion['s1_scene_id'] and fusion['s2_scene_id']
     assert any(e.get('outcome') == 'fusion_route' for e in events)
 

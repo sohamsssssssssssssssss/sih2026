@@ -22,7 +22,8 @@ CHECKPOINT_SHA256 = {
     "s2": "d0bff3f3f67df7faec6638327e4ee8a36b4d8e6c1a6f473420d560d140550238",
 }
 GATE = "FUSION-V1"
-GATE_COMMIT = "fcc0fb309e38056264b19689971bd67df9dac145"  # results: FUSION-V1 PASS
+GATE_COMMIT = "f2cf37557a5551e3a74904cfb435fa12aecdbede"  # FUSION-V1 gate, amendment 1 (pre-run)
+RESULTS_COMMIT = "fcc0fb309e38056264b19689971bd67df9dac145"  # results: FUSION-V1 PASS
 CODE_COMMIT = "c978178e59715985a788cb329a7b754e9bf23e83"  # runner that trained the checkpoints
 DOMAIN = "outside tested domain, unverified"
 VALIDATION = "fusion validated on BigEarthNet Europe, simulated cloud"
@@ -101,7 +102,7 @@ class FusionLandcoverTool(BaseTool):
             cloud = scene.cloud_pct
             text = (f"Uncalibrated coarse land-cover presence scores from Sentinel-1 + Sentinel-2 late fusion "
                     f"(optical scene cloud {cloud:g}%). Domain: {DOMAIN}. {VALIDATION[0].upper()}{VALIDATION[1:]}.")
-            fusion_record = {"tool": self.name, "gate": GATE, "gate_commit": GATE_COMMIT, "code_commit": CODE_COMMIT,
+            fusion_record = {"tool": self.name, "gate": GATE, "gate_commit": GATE_COMMIT, "results_commit": RESULTS_COMMIT, "code_commit": CODE_COMMIT,
                              "s2_checkpoint_sha256": CHECKPOINT_SHA256["s2"], "s1_checkpoint_sha256": CHECKPOINT_SHA256["s1"],
                              # The app's S1+S2 scene is one co-located scene, so both sensors share its id.
                              "s2_scene_id": scene.scene_id, "s1_scene_id": scene.scene_id, "triggering_cloud_pct": cloud,
