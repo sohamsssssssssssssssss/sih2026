@@ -17,6 +17,7 @@ from core.gate import GateDecision, OUTSIDE_INDIA, Thresholds
 from core import registry as registry_module
 from core.router import VQA_MLX
 from core.schema import Answer, Evidence, Query, ToolResult
+from core.tools.change_v2 import enabled as change_v2_enabled
 from core.tools.vqa_b13_mlx import B13MLXTool, enabled
 from orchestrator import trace
 from models.mac_adapters import enabled as shared_mps_enabled
@@ -103,6 +104,7 @@ class AskService:
 
     def work(self,request,state):
         first=self.scenes.load(request.scene_ref)
+        second=self.scenes.load(request.second_scene_ref) if request.second_scene_ref is not None and change_v2_enabled() else None
         query=Query(text=request.question,qtype='change' if request.second_scene_ref is not None else 'open')
         with state.lock:
             if state.expired(): return None
@@ -112,9 +114,11 @@ class AskService:
                           'thresholds':self.thresholds.model_dump(mode='json'),'timeout_s':self.config.timeout}])
             record_events(state.trace_id,'scene',[{'scene_id':first.scene.scene_id,'source':first.scene.source,
                                                   **(first.provenance or {})}])
+            if second: record_events(state.trace_id,'scene',[{'scene_id':second.scene.scene_id,'source':second.scene.source,
+                                                              **(second.provenance or {})}])
             _,gate=decide(query,first.scene,self.registry,trace_id=state.trace_id,
                           band_means=(first.means(),),
-                          thresholds=self.thresholds)
+                          thresholds=self.thresholds,**({'second_scene':second.scene} if second else {}))
             if not gate.passed:
                 answer=assemble(None,gate,None,trace_id=state.trace_id)
                 state.closed=True
@@ -153,7 +157,8 @@ class AskService:
                             state.closed=True
                             return assemble(None,gate,None,trace_id=state.trace_id)
                     before=after_load
-                pixels=first.pixels(tool.name,gate.mode,self.config.data_dir/'previews')
+                pixels=({'t1':first.arrays['s2'],'t2':second.arrays['s2'],'scene2_id':second.scene.scene_id}
+                        if tool.name=='change_v2' else first.pixels(tool.name,gate.mode,self.config.data_dir/'previews'))
                 with state.lock:
                     if state.expired(): return None
                     record_events(state.trace_id,'execution',[{'tool':tool.name,'mode':gate.mode,'outcome':'start'}])

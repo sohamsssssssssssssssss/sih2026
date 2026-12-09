@@ -112,13 +112,15 @@ function ExperimentalBadge() {
   return <span className={`${badge} border-amber-300 bg-amber-50 text-amber-900`}>Experimental</span>;
 }
 
-function Preview({ preview, fallback, box }: { preview: ScenePreview; fallback?: string; box?: number[] }) {
+function Preview({ preview, fallback, box, overlay }: { preview: ScenePreview; fallback?: string; box?: number[]; overlay?: string }) {
   const { scene, provenance, preview_kind } = preview;
   return (
     <figure className="mt-4">
       <div className="relative w-fit max-w-full overflow-hidden rounded-lg border border-border">
         {/* eslint-disable-next-line @next/next/no-img-element -- The API returns a small, display-only PNG data URI. */}
         <img src={preview.image} alt={`${scene.sensor} ${preview_kind}`} className="block w-64 max-w-full" />
+        {overlay && /* eslint-disable-next-line @next/next/no-img-element -- Display-only change-map PNG data URI from the API. */
+          <img src={overlay} alt="Predicted change map (red)" className="pointer-events-none absolute inset-0 h-full w-full [image-rendering:pixelated]" />}
         {box && <div role="img" aria-label="Predicted bounding box" className="pointer-events-none absolute border-2 border-cobalt"
           style={{ left: `${box[0] * 100}%`, top: `${box[1] * 100}%`, width: `${(box[2] - box[0]) * 100}%`, height: `${(box[3] - box[1]) * 100}%` }} />}
       </div>
@@ -160,6 +162,7 @@ function AskResult({ answer, trace, traceError, preview, fallback, previewError 
   const coordinates = Array.isArray(boxes) ? boxes[0]?.coordinates : undefined;
   const box = Array.isArray(coordinates) && coordinates.length === 4
     && coordinates.every((point) => typeof point === "number" && Number.isFinite(point)) ? coordinates : undefined;
+  const overlay = answer.evidence.find((item) => item.kind === "mask")?.summary.overlay_png;
   const domain = answer.evidence.find(({ summary }) => typeof summary.domain === "string")?.summary.domain;
   const toolRefusal = answer.evidence.some(({ summary }) => summary.policy === "vqa_unavailable" || summary.policy === "adapter");
   let summary = answer.text;
@@ -187,7 +190,7 @@ function AskResult({ answer, trace, traceError, preview, fallback, previewError 
       </div>
       {typeof vqaLabel === "string" && <p className="mt-2 text-sm text-deepgray">{vqaLabel}</p>}
       {sensors.length > 0 && <p className="mt-2 text-sm font-semibold">Try imagery from {sensors.map((sensor) => sensor === "S1" ? "Sentinel-1 (S1)" : sensor === "S2" ? "Sentinel-2 (S2)" : sensor).join(", ")}.</p>}
-      {preview && <Preview preview={preview} fallback={fallback} box={box} />}
+      {preview && <Preview preview={preview} fallback={fallback} box={box} overlay={typeof overlay === "string" && overlay.startsWith("data:image/png;base64,") ? overlay : undefined} />}
       {previewError && <p className="mt-2 text-sm text-deepgray">{previewError}</p>}
       {warnings.length > 0 && <p className="mt-2 text-xs text-deepgray">{warnings.map((w) => w === "cloud_unknown" ? "Scene-level cloud metadata unavailable" : w.replaceAll("_", " ")).join(" · ")}</p>}
       {scores.length > 0 && (

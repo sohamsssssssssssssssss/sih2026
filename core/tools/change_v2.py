@@ -97,7 +97,7 @@ class ChangeV2Tool(BaseTool):
             rgba = np.zeros((*changed[::step, ::step].shape, 4), np.uint8)
             rgba[changed[::step, ::step]] = (230, 30, 30, 170)
             buffer = io.BytesIO()
-            Image.fromarray(rgba, "RGBA").save(buffer, format="PNG")
+            Image.fromarray(rgba).save(buffer, format="PNG")
             overlay = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
             record = {"tool": self.name, "gate": GATE, "gate_commits": list(GATE_COMMITS), "results_commit": RESULTS_COMMIT,
                       "repro_results_commit": REPRO_RESULTS_COMMIT, "repro_code_commit": REPRO_CODE_COMMIT,

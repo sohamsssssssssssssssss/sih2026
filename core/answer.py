@@ -121,9 +121,10 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
                                           "raw_score_uncalibrated": rule["raw_score_uncalibrated"]} if rule else {})},
                                       {"rule": "status", "status": answer_status, "tool_status": status.status,
                                        "gate_clean": gate.clean}])
-    fused = next((e.summary["fusion"] for e in result.evidence if "fusion" in e.summary), None)
-    if fused:  # fusion_landcover provenance: checkpoints, gate commit, both scene ids, triggering cloud value
-        record_events(trace_id, "execution", [{"outcome": "fusion", **fused}])
+    for key in ("fusion", "change_v2"):  # tool provenance: checkpoints, gate and results commits, scene ids, thresholds
+        provenance = next((e.summary[key] for e in result.evidence if key in e.summary), None)
+        if provenance:
+            record_events(trace_id, "execution", [{"outcome": key, **provenance}])
     text = clean_result.value.get("answer") if isinstance(clean_result.value, dict) else None
     if not isinstance(text, str):
         text = "Tool result available in evidence."
