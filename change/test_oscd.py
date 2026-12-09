@@ -186,3 +186,16 @@ def test_wrong_expected_manifest_stops(tmp_path):
                                 epochs=1, device="cpu", progress=None, gate=None, small=True, save_maps=False, expect_manifest="0" * 64)
     with pytest.raises(ValueError, match="STOP"):
         R.run(args)
+
+
+def test_repro_rule_needs_pass_and_f1_within_tolerance():
+    from change.repro_check import check
+    run = lambda f1, outcome="PASS": {"pooled": {"model": {"f1": f1}}, "gate": {"outcome": outcome, "failed": []}}
+    assert check(run(0.559), run(0.535))["reproduced"]
+    assert not check(run(0.559), run(0.52))["reproduced"]
+    assert not check(run(0.559), run(0.56, "FAIL"))["reproduced"]
+
+
+def test_runner_saves_the_selected_checkpoint_before_test(tmp_path):
+    src = (Path(R.__file__)).read_text()
+    assert src.index('raw / "change-v2.pt"') < src.index("rows = {")

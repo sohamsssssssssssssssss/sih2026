@@ -85,3 +85,8 @@ confidence-count-v1-private/
 
 # FUSION-V1 checkpoints copied for the app (hashes pinned in core/tools/fusion_landcover.py). Never committed.
 /local-models/
+
+# CHANGE-V2 retrained checkpoint (private). Only aggregates under results/change-v2-repro/ are committed.
+change-v2-repro-private/
+/results/change-v2-repro/**/*.pt
+/results/change-v2-repro/**/*.npz
