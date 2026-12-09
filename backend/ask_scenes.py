@@ -58,7 +58,7 @@ class LoadedScene:
                 if np.isfinite(x).any()}
 
     def pixels(self, tool, mode, directory):
-        if tool == 'landcover':
+        if tool in ('landcover','fusion_landcover'):
             keys=('s1','s2') if mode=='S1S2' else (mode.lower(),)
             return {key:self.arrays[key] for key in keys}
         if tool == 'flood-otsu':

@@ -173,3 +173,39 @@ def test_determinism_hash_match_aggregate_fallback_and_mismatch():
     assert C.determinism_check("h1", "h2", texts, gold, exp)["method"] == "exact aggregates"
     bad = C.determinism_check("h1", "h2", ["2", "0", "x"], gold, exp)
     assert bad["passed"] is False
+
+
+def test_read_scored_pairs_rows_with_a_repeated_image_id(tmp_path):
+    rows = [{"image_id": "1", "prompt": "ship", "count": 1}, {"image_id": "1", "prompt": "dam", "count": 0},
+            {"image_id": "2", "prompt": "ship", "count": 2}]
+    recs = [{"image_id": "1", "raw_text": "1", "score": 0.9}, {"image_id": "1", "raw_text": "3", "score": 0.4},
+            {"image_id": "2", "raw_text": "2", "score": 0.8}]
+    p = tmp_path / "s.jsonl"
+    p.write_text("\n".join(json.dumps(r) for r in recs))
+    got, correct = C.read_scored(p, rows)
+    assert [r["score"] for r in got] == [0.9, 0.4, 0.8] and correct == [True, False, True]  # keyed by id alone: 0.4, 0.4
+
+
+def test_read_scored_rejects_wrong_order_wrong_prompt_and_wrong_length(tmp_path):
+    rows = [{"image_id": "1", "prompt": "a", "count": 1}, {"image_id": "2", "prompt": "b", "count": 1}]
+    p = tmp_path / "s.jsonl"
+    p.write_text(json.dumps({"image_id": "2", "raw_text": "1"}) + "\n" + json.dumps({"image_id": "1", "raw_text": "1"}))
+    with pytest.raises(C.Stop):
+        C.read_scored(p, rows)
+    p.write_text(json.dumps({"image_id": "1", "prompt": "x", "raw_text": "1"}) + "\n" + json.dumps({"image_id": "2", "raw_text": "1"}))
+    with pytest.raises(C.Stop):
+        C.read_scored(p, rows)
+    p.write_text(json.dumps({"image_id": "1", "raw_text": "1"}))
+    with pytest.raises(C.Stop):
+        C.read_scored(p, rows)
+
+
+def test_fix_leaves_the_committed_test_results_unchanged():
+    import pathlib
+    priv = pathlib.Path(__file__).resolve().parents[1] / "confidence-count-v1-private/test-scored.jsonl"
+    res = pathlib.Path(__file__).resolve().parents[1] / "results/confidence-count-v1/results.json"
+    if not priv.exists():
+        pytest.skip("private scores not present")
+    rows = C.test_rows() if C.TEST_ROWS.exists() else pytest.skip("frozen test rows not present")
+    recs, correct = C.read_scored(priv, rows)
+    assert sum(correct) == 752 and json.loads(res.read_text())["selection"]["threshold"] == pytest.approx(0.8140058140214318)

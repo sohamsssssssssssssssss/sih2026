@@ -18,7 +18,7 @@ NODATA_PCT = 50.0
 OOD_STD = 2.0
 INDIA_BOUNDS = (68.0, 6.0, 98.0, 38.0)
 OUTSIDE_INDIA = "Cannot answer because the scene extends outside the supported India region."
-DETERMINISTIC = {"flood-otsu", "optical-sar-deterministic"}
+DETERMINISTIC = {"flood-otsu", "optical-sar-deterministic", "change_v2"}  # no per-band training stats to test against
 
 
 class Thresholds(BaseModel):
@@ -52,6 +52,44 @@ class GateDecision:
         return self.passed and not any(e.summary.get("warning") for e in self.evidence)
 
 
+def _fusion_tool(registry, choice, scenes):
+    """The fusion_landcover tool when the flag is on, the question is land cover and every scene has S1 and S2."""
+    from core.tools.fusion_landcover import enabled
+    if not enabled() or choice.intent != "landcover" or not all(sensors(s) == ("S1", "S2") for s in scenes):
+        return None
+    try:
+        tool = registry.get("fusion_landcover")
+    except UnknownTool:
+        return None
+    return None if tool.status.status == "disabled" else tool
+
+
+def _change_tool(registry):
+    """The change_v2 tool when SATQUERY_CHANGE=1 and it is registered and not disabled."""
+    from core.tools.change_v2 import enabled
+    if not enabled():
+        return None
+    try:
+        tool = registry.get("change_v2")
+    except UnknownTool:
+        return None
+    return None if tool.status.status == "disabled" else tool
+
+
+def _pair_problem(a: Scene, b: Scene):
+    """Why two scenes cannot be differenced, or None: both need B02 B03 B04 B08 at 10 m on one grid."""
+    from core.tools.change_v2 import BANDS, GSD_M
+    for item in (a, b):
+        if "S2" not in sensors(item) or not all(band in item.bands for band in BANDS):
+            return "bands_missing"
+        if abs(item.gsd_m - GSD_M) > 0.5:
+            return "not_10m"
+    if a.crs != b.crs or not all(math.isclose(x, y, abs_tol=1e-3) for x, y in zip(a.bounds, b.bounds)) \
+            or not math.isclose(a.gsd_m, b.gsd_m, abs_tol=1e-6):
+        return "grid_mismatch"
+    return None
+
+
 def sensors(scene: Scene) -> tuple[str, ...]:
     return ("S1", "S2") if scene.sensor == "S1S2" else (scene.sensor,)
 
@@ -74,9 +112,18 @@ def evaluate(query: Query, scene: Scene, choice: Route, registry: ToolRegistry, 
         event(reason, "refused", needs=needs, **details)
         return GateDecision(selected, mode, reason, tuple(events))
 
+    pair = None
     if (choice.intent == "change" or query.qtype == "change" or second_scene is not None
             or temporal_question(query.text, vqa_mlx=choice.intent in {"vqa", "count"})):
         selected = None
+        if second_scene is not None and (tool := _change_tool(registry)) is not None:
+            if problem := _pair_problem(scene, second_scene):
+                return refuse("not_answerable", policy="change_unsupported", reference="T18",
+                              detail=CHANGE_UNSUPPORTED, change_v2=problem)
+            selected, pair = tool.name, second_scene
+            event("change_v2", "route", tool=selected, scenes=2)
+    if selected is None and (choice.intent == "change" or query.qtype == "change" or second_scene is not None
+            or temporal_question(query.text, vqa_mlx=choice.intent in {"vqa", "count"})):
         return refuse("not_answerable", policy="change_unsupported", reference="T18", detail=CHANGE_UNSUPPORTED)
     if NON_IMAGERY.search(query.text) or choice.intent == "not_answerable":
         return refuse("not_answerable")
@@ -88,7 +135,7 @@ def evaluate(query: Query, scene: Scene, choice: Route, registry: ToolRegistry, 
         return refuse("not_answerable", policy="adapter", detail="This tool requires a georeferenced scene.")
     event("answerability", "pass")
     event("second_date", "not_applicable")
-    scenes = (scene,)
+    scenes = (scene,) if pair is None else (scene, pair)
     for index, item in enumerate(scenes if not pixel_only else ()):
         event("region_threshold", "used", scene=index, threshold=list(thresholds.india_bounds), provenance="PROVISIONAL")
         try:
@@ -119,7 +166,12 @@ def evaluate(query: Query, scene: Scene, choice: Route, registry: ToolRegistry, 
                 event("cloud", "unknown", scene=index, warning="cloud_unknown")
             elif item.cloud_pct > thresholds.cloud_pct:
                 cloudy = True
-        if cloudy:
+        fusion = _fusion_tool(registry, choice, scenes) if cloudy else None
+        if fusion is not None:  # SATQUERY_FUSION=1 and a co-located S1: fuse instead of the S1-only reroute
+            selected, mode = fusion.name, "S1S2"
+            event("cloud", "fusion_route", observed=scene.cloud_pct, threshold=thresholds.cloud_pct,
+                  warning="optical_cloud_fusion", tool=selected, mode=mode)
+        elif cloudy:
             radar = {"landcover": "landcover", "flood": "flood-otsu"}.get(choice.intent)
             try:
                 radar_tool = registry.get(radar) if radar else None
@@ -149,7 +201,7 @@ def evaluate(query: Query, scene: Scene, choice: Route, registry: ToolRegistry, 
         return refuse("tool_missing", tool=selected, policy="vqa_unavailable", detail=reason)
     if not adapter:
         event("tool_available", "pass", tool=selected, status=tool.status.status)
-    if selected == "landcover":
+    if selected in {"landcover", "fusion_landcover"}:
         required = (("VV", "VH", "B02", "B03", "B04", "B08") if mode == "S1S2" else
                     ("VV", "VH") if mode == "S1" else ("B02", "B03", "B04", "B08"))
         required_sensors = ("S1", "S2") if mode == "S1S2" else ("S1",) if mode == "S1" else ("S2",)

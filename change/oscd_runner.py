@@ -103,6 +103,9 @@ def run(args):
     selection = {"val_cities": val, "baselines": base, "model": chosen, "manifest_sha256": D.sha256_file(Path(args.pack) / "MANIFEST.json"),
                  "config_sha256": sha_json(config)}
     (out / "selection.json").write_text(json.dumps(selection, indent=1))  # before any test evaluation
+    torch.save({"model": "SiameseUNet", "state_dict": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+                "threshold": chosen["threshold"], "epoch": chosen["epoch"], "norm": manifest["norm"]},
+               raw / "change-v2.pt")  # private: never committed
 
     thr, strongest = chosen["threshold"], base["strongest"]
     rows = {"model": {}, "a": {}, "b": {}, "c": {}, "d": {}}

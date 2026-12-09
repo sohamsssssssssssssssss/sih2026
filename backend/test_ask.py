@@ -654,3 +654,31 @@ def test_mac_grounding_routes_to_sealed_adapter_and_refuses_sar(api, monkeypatch
     radar = ask(client, upload_photo(client, modality="sar"), question).json()
     assert radar["text"] == INPUT_REFUSAL and radar["primary"] is None
     prediction.assert_called_once()
+
+
+def test_counting_abstention_is_refused_with_traced_reason_and_no_probability(api, monkeypatch):
+    from threading import Lock
+    from unittest.mock import Mock
+
+    from core import count_confidence as cc
+    from core.tools.counting import CountingTool
+    from models.base import ModelReadiness
+    from models.counting import CountingModel
+
+    client, service, _ = api
+    tool = service.registry.register(CountingTool())
+    service.locks[tool.name] = Lock()
+    monkeypatch.setattr(CountingModel, "readiness", lambda _: ModelReadiness(True))
+    abstention = {"outcome": "abstained", "reason": "below_threshold", "raw_score_uncalibrated": 0.21, "gate": cc.GATE,
+                  "gate_commit": cc.GATE_COMMIT, "selection_commit": cc.SELECTION_COMMIT, "selection_sha256": cc.SELECTION_SHA256}
+    monkeypatch.setattr(CountingModel, "infer", Mock(return_value={
+        "answer": cc.LOW_CONFIDENCE, "evidence": [{"outcome": "abstained", "abstention": abstention}]}))
+    result = ask(client, upload_photo(client), "How many ships are there?").json()
+    assert (result["status"], result["text"], result["primary"], result["confidence"], result["refusal_reason"]) == (
+        "abstained_low_confidence", "Low confidence: count not given.", None, None, None)
+    events = client.get("/trace/" + result["trace_id"]).json()["events"]
+    event = next(e for e in events if e.get("outcome") == "abstained")
+    assert event["reason"] == "below_threshold" and event["gate_commit"] == "65e6644"
+    assert event["raw_score_uncalibrated"] == 0.21 and event["checkpoint_sha"]
+    assert not any("calibrated_probability" in json.dumps(e) for e in events)
+    assert any(e.get("status") == "abstained_low_confidence" for e in events)

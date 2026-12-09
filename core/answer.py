@@ -1,17 +1,22 @@
 """Gate-before-execution orchestration and conservative contract assembly."""
 from bisect import bisect_left
+from dataclasses import replace
 import hashlib
 import json
 import math
 from pathlib import Path
 
+from core.count_confidence import LOW_CONFIDENCE
 from core.counting import COUNTING_TOOL, COUNT_MALFORMED
 from core.grounding import GROUNDING_NO_ANSWER, GROUNDING_TOOL
-from core.gate import OUTSIDE_INDIA, GateDecision, evaluate
+from core.gate import OUTSIDE_INDIA, GateDecision, _change_tool, evaluate
 from core.registry import ToolRegistry
 from core.router import CHANGE_UNSUPPORTED, Route, VQA_MLX, route
 from core.schema import Answer, Evidence, Query, Scene, ToolResult, ToolStatus
 from orchestrator.trace import append_record
+
+
+CHANGE_V2_ROUTE = "Two-scene optical change (CHANGE-V2, experimental)"
 
 
 def record_events(trace_id: str, phase: str, events):
@@ -72,10 +77,17 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
         reason = "tool_error"
         record_events(trace_id, "execution", [{"outcome": "error", "error_type": result.value.get("error_type", "ToolError")}])
     if (reason is None and gate.tool in {COUNTING_TOOL, GROUNDING_TOOL} and isinstance(result.value, dict)
-            and result.value.get("answer") in (COUNT_MALFORMED, GROUNDING_NO_ANSWER)):
-        reason = "not_answerable"
-        summary = {"policy": "adapter", "detail": result.value["answer"], "outcome": "malformed"}
+            and result.value.get("answer") in (COUNT_MALFORMED, GROUNDING_NO_ANSWER, LOW_CONFIDENCE)):
+        abstained = result.value["answer"] == LOW_CONFIDENCE
+        summary = {"policy": "adapter", "detail": result.value["answer"], "outcome": "abstained" if abstained else "malformed"}
         evidence = (*evidence, *result.evidence, Evidence(kind="text", summary=summary))
+        if abstained:  # its own status, not the cloud-cover "low_confidence" warning
+            trace = next(e.summary["abstention"] for e in result.evidence if "abstention" in e.summary)
+            record_events(trace_id, "execution", [{"tool": gate.tool, **summary, **trace, "checkpoint_sha": result.checkpoint_sha}])
+            record_events(trace_id, "answer", [{"rule": "status", "status": "abstained_low_confidence", "reason": trace["reason"]},
+                                              {"rule": "calibration", "outcome": "not_applicable"}])
+            return Answer(status="abstained_low_confidence", text=LOW_CONFIDENCE, evidence=evidence, trace_id=trace_id)
+        reason = "not_answerable"
         record_events(trace_id, "execution", [{"tool": gate.tool, **summary}])
     if reason is not None:
         record_events(trace_id, "answer", [{"rule": "status", "status": "refused", "refusal_reason": reason},
@@ -105,11 +117,18 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
     confidence, calibration, map_sha = ((None, "unvalidated_tool", None) if experimental else
                                          (None, "gate_warnings", None) if not gate.clean else _calibrate(result, calibration_path))
     answer_status = "answered" if not experimental and gate.clean else "low_confidence"
+    rule = next((e.summary["abstention"] for e in result.evidence if "abstention" in e.summary), None)
     record_events(trace_id, "answer", [{"rule": "calibration", "outcome": calibration, "confidence": confidence,
                                       "tool": result.tool, "tool_version": result.tool_version,
-                                      "checkpoint_sha": result.checkpoint_sha, "map_sha256": map_sha},
+                                      "checkpoint_sha": result.checkpoint_sha, "map_sha256": map_sha,
+                                      **({"abstention_gate_commit": rule["gate_commit"],
+                                          "raw_score_uncalibrated": rule["raw_score_uncalibrated"]} if rule else {})},
                                       {"rule": "status", "status": answer_status, "tool_status": status.status,
                                        "gate_clean": gate.clean}])
+    for key in ("fusion", "change_v2"):  # tool provenance: checkpoints, gate and results commits, scene ids, thresholds
+        provenance = next((e.summary[key] for e in result.evidence if key in e.summary), None)
+        if provenance:
+            record_events(trace_id, "execution", [{"outcome": key, **provenance}])
     text = clean_result.value.get("answer") if isinstance(clean_result.value, dict) else None
     if not isinstance(text, str):
         text = "Tool result available in evidence."
@@ -123,6 +142,8 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
 def decide(query: Query, scene: Scene, registry: ToolRegistry, *, trace_id: str, **gate_inputs) -> tuple[Route, GateDecision]:
     choice = route(query, scene, has_second_scene=gate_inputs.get("second_scene") is not None,
                    vqa_mlx=VQA_MLX in registry.names())
+    if gate_inputs.get("second_scene") is not None and _change_tool(registry):  # SATQUERY_CHANGE=1 and change_v2 registered
+        choice = replace(choice, reason=CHANGE_V2_ROUTE)
     record_events(trace_id, "route", [{"intent": choice.intent, "reason": choice.reason}])
     record_events(trace_id, "route", [{"rank": i, "tool": name, "reason": choice.reason}
                                       for i, name in enumerate(choice.tools, 1)])

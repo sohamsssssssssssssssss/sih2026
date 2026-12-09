@@ -5,11 +5,12 @@ import os
 from pathlib import Path
 import sys
 
+from core import count_confidence
 from core.counting import (
     COUNTING_TOOL, COUNT_MALFORMED, COUNT_UNSUPPORTED_CLASS, MAX_NEW_TOKENS,
     category_for, count_prompt, parse_count, requested_class,
 )
-from core.adapter_domain import INPUT_REFUSAL, domain_label
+from core.adapter_domain import INPUT_REFUSAL, VALIDATED, domain_label
 from models import mac_adapters
 from models.mac_adapters import sha256_file, verify_files
 from models.artifacts import validate_artifact
@@ -120,6 +121,18 @@ class CountingModel(Model):
             ready = self.readiness()
             if not ready.available:
                 raise RuntimeError(ready.detail)
+            if count_confidence.enabled() and domain == VALIDATED:
+                selection = count_confidence.load_selection()  # fails closed on a hash mismatch
+                reply, texts, logprobs = mac_adapters.SHARED_MPS.predict(
+                    "counting", [image], prompt, MAX_NEW_TOKENS, clean_up=False, with_scores=True)
+                decision = count_confidence.decide(parse_count(reply) is not None, texts, logprobs, selection)
+                evidence = {"type": "counting", "category": category, "adapter_sha256": ADAPTER_SHA, "domain": domain,
+                            "validation_scope": "DIOR test", "outcome": "abstained" if decision["abstain"] else "counted",
+                            "abstention": decision["trace"]}
+                if decision["abstain"]:
+                    return {"answer": count_confidence.LOW_CONFIDENCE, "evidence": [evidence]}
+                count = parse_count(reply)
+                return {"answer": f"{count} ({category})", "count": count, "evidence": [evidence]}
             reply = mac_adapters.SHARED_MPS.predict("counting", [image], prompt, MAX_NEW_TOKENS, clean_up=False)
         else:
             reply = self._predict_cuda(image, prompt)

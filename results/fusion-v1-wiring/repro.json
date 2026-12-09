@@ -1,0 +1,30 @@
+{
+  "title": "FUSION-V1 late-fusion reproduction through the app tool, simulated cloud",
+  "n_patches": 500,
+  "subset_seed": 17,
+  "tolerance": 0.02,
+  "levels": {
+    "0": {
+      "live_map": 0.6631276772412715,
+      "stored_map": 0.6630849557287093,
+      "abs_diff": 4.272151256223822e-05,
+      "max_abs_logit_diff": 0.013560295104980469,
+      "within_tolerance": true
+    },
+    "75": {
+      "live_map": 0.653190758065286,
+      "stored_map": 0.6534141327812704,
+      "abs_diff": 0.0002233747159843258,
+      "max_abs_logit_diff": 0.026493072509765625,
+      "within_tolerance": true
+    }
+  },
+  "passed": true,
+  "checkpoint_sha256": {
+    "s1": "cb9b409de364587d3be5447cb1c45f3d131116f52d2186ac137e67356ee103fa",
+    "s2": "d0bff3f3f67df7faec6638327e4ee8a36b4d8e6c1a6f473420d560d140550238"
+  },
+  "pack_manifest_sha256": "dc9c43adf76103811a579060fae0688ef9b281d610e1d2e27e5e8ee81c1ae876",
+  "subset_sha256": "5c8de06fd4ef531923fafa49aee1a8a64ee05e436a4a0a9a3afc5ddf89821052",
+  "mask_generator_sha256": "15ab442d8231320ba6c5bdab38b83dd7f21a7a3d69590cbf76cdaf23f028077b"
+}

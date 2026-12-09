@@ -1,0 +1,23 @@
+{
+  "city": "dubai",
+  "split": "test",
+  "mac_tp_fp_fn": [
+    27119,
+    24168,
+    21570
+  ],
+  "kaggle_tp_fp_fn": [
+    27119,
+    24168,
+    21570
+  ],
+  "relative_diff": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "tolerance": 0.005,
+  "passed": true,
+  "checkpoint_sha256": "83753d3eb922f87740c50a563b91ec0c91667f9da277facb758295528320917d",
+  "pack_manifest_sha256": "229de8cbd79e3e2519ff620a5fc5d1413d46e763372bb859ddbf9257c700fc33"
+}

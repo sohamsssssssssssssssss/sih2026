@@ -275,7 +275,7 @@ def cmd_score(a):
                 if plain_reply != reply:
                     raise Stop(f"score extraction changed the reply for {row['image_id']}: {plain_reply!r} vs {reply!r}")
             ok = parse_count(reply) is not None
-            fs.write(json.dumps({"image_id": row["image_id"], "raw_text": reply, "token_ids": ids, "logprob": lp,
+            fs.write(json.dumps({"image_id": row["image_id"], "prompt": row["prompt"], "raw_text": reply, "token_ids": ids, "logprob": lp,
                                  "score": raw_score(lp, ok)}) + "\n")
             fp.write(json.dumps({"image_id": row["image_id"], "raw_text": reply}) + "\n")
             if n % 50 == 0:
@@ -285,11 +285,15 @@ def cmd_score(a):
 
 
 def read_scored(path, rows):
-    recs = {}
-    for line in Path(path).read_text().splitlines():
-        r = json.loads(line)
-        recs[r["image_id"]] = r
-    return [recs[r["image_id"]] for r in rows], [parse_count(recs[r["image_id"]]["raw_text"]) == r["count"] for r in rows]
+    """Pair each scored record with its row by position, checking the row id (image_id, plus prompt when recorded).
+    Looking up by image_id alone mis-pairs the rows of an image that appears twice with different classes."""
+    recs = [json.loads(line) for line in Path(path).read_text().splitlines()]
+    if len(recs) != len(rows):
+        raise Stop(f"{path}: {len(recs)} records for {len(rows)} rows")
+    for rec, row in zip(recs, rows):
+        if rec["image_id"] != row["image_id"] or ("prompt" in rec and rec["prompt"] != row["prompt"]):
+            raise Stop(f"{path}: record for {rec['image_id']} is out of order")
+    return recs, [parse_count(rec["raw_text"]) == row["count"] for rec, row in zip(recs, rows)]
 
 
 def code_commit():
