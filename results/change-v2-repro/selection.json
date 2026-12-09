@@ -1,0 +1,26 @@
+{
+ "val_cities": [
+  "aguasclaras",
+  "mumbai",
+  "paris"
+ ],
+ "baselines": {
+  "thresholds": {
+   "b": 1.242020225524902,
+   "c": 0.5989647746086121
+  },
+  "val_f1": {
+   "a": 0.16972578187150758,
+   "b": 0.1548670290289947,
+   "c": 0.13826275582382344
+  },
+  "strongest": "a"
+ },
+ "model": {
+  "epoch": 31,
+  "threshold": 0.08,
+  "val_f1": 0.2620297997068881
+ },
+ "manifest_sha256": "229de8cbd79e3e2519ff620a5fc5d1413d46e763372bb859ddbf9257c700fc33",
+ "config_sha256": "40ddf3cfbb4830a4bb09923089050f0ce1246776d709c67b7eaf9a5288e5709f"
+}
