@@ -73,3 +73,9 @@ config/
 config/
 
 config/
+
+# CHANGE-V2 per-city prediction maps and checkpoints. Only aggregates under results/change-v2/ are committed.
+change-v2-private/
+/results/change-v2/**/*.npy
+/results/change-v2/**/*.npz
+/results/change-v2/**/*.pt

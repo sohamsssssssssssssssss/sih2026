@@ -1,0 +1,43 @@
+%%bash
+# Kaggle GPU cell: CHANGE-V2, OSCD Siamese U-Net vs CVA (change/oscd_runner.py, docs/gates/CHANGE-V2.md and Amendment 1).
+# Notebook: Accelerator GPU T4, Internet OFF, PRIVATE. Run as a committed version (Save & Run All).
+# Inputs:
+#   - code dataset: contents of satquery-change-v2-code.zip (change/, docs/gates/CHANGE-V2.md, COMMIT)
+#   - pack dataset (PRIVATE, OSCD is CC BY-NC-SA): sohamssssss/oscd-change-v2-pack, MANIFEST.json sha256 229de8cb...
+# Expected GPU time: well under 1 h (budget 4 h).
+# Outputs: /kaggle/working/change-v2/ (aggregates; commit these as results/change-v2/)
+#          /kaggle/working/change-v2-private/ (empty unless --save-maps; NEVER commit or publish)
+set -euo pipefail
+trap 'echo "FAILED at line $LINENO: $BASH_COMMAND"' ERR
+
+T=/kaggle/tmp/change-v2
+W=/kaggle/working
+mkdir -p "$T" "$W"
+
+mapfile -t CODE < <(find /kaggle/input -type f -path "*/change/oscd_runner.py")
+if [ "${#CODE[@]}" -ne 1 ]; then
+  echo "HARD STOP: expected exactly 1 change/oscd_runner.py under /kaggle/input, found ${#CODE[@]}:"; printf '  %s\n' "${CODE[@]}"; exit 1
+fi
+CODE_ROOT=$(dirname "$(dirname "${CODE[0]}")")
+rm -rf "$T/code" && mkdir -p "$T/code" && cp -r "$CODE_ROOT/change" "$CODE_ROOT/docs" "$CODE_ROOT/COMMIT" "$T/code/"
+export PYTHONPATH="$T/code"
+COMMIT=$(cat "$T/code/COMMIT")
+echo "CODE_ROOT=$CODE_ROOT COMMIT=$COMMIT"
+
+mapfile -t MAN < <(find /kaggle/input -name MANIFEST.json)
+if [ "${#MAN[@]}" -ne 1 ]; then
+  echo "HARD STOP: expected exactly 1 MANIFEST.json under /kaggle/input, found ${#MAN[@]}:"; printf '  %s\n' "${MAN[@]}"; exit 1
+fi
+PACK=$(dirname "${MAN[0]}")
+echo "PACK=$PACK"
+nvidia-smi --query-gpu=name,memory.total --format=csv
+python -c "import torch, numpy, sklearn; assert torch.cuda.is_available(), 'no GPU'; print('torch', torch.__version__)"
+
+# One run: baselines and training, selection.json, then the single test evaluation and the gate.
+cd "$T/code"
+python -m change.oscd_runner run --pack "$PACK" --out-dir "$W/change-v2" --raw-dir "$W/change-v2-private" \
+  --code-commit "$COMMIT" --gate docs/gates/CHANGE-V2.md --progress "$W/change-v2-progress.txt" \
+  --expect-manifest 229de8cbd79e3e2519ff620a5fc5d1413d46e763372bb859ddbf9257c700fc33
+cat "$W/change-v2/REPORT.md"
+ls -la "$W" "$W/change-v2"
+echo "CELL DONE"
