@@ -230,7 +230,7 @@ class SharedQwenMPS:
                 elif self._adapters[task] != path:
                     raise RuntimeError("Restart the server after changing an adapter directory.")
 
-    def predict(self, task, images, prompt, max_tokens, *, clean_up=None):
+    def predict(self, task, images, prompt, max_tokens, *, clean_up=None, with_scores=False):
         import torch
 
         with self._lock:
@@ -245,10 +245,21 @@ class SharedQwenMPS:
             chat = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
             inputs = processor(text=[chat], images=images, return_tensors="pt").to("mps")
             with torch.inference_mode(), adapter_state:
-                tokens = model.generate(**inputs, max_new_tokens=max_tokens, do_sample=False, num_beams=1)
+                if with_scores:
+                    out = model.generate(**inputs, max_new_tokens=max_tokens, do_sample=False, num_beams=1,
+                                         return_dict_in_generate=True, output_scores=True)
+                    tokens = out.sequences
+                else:
+                    tokens = model.generate(**inputs, max_new_tokens=max_tokens, do_sample=False, num_beams=1)
                 suffix = tokens[:, inputs.input_ids.shape[1]:].cpu()
             kwargs = {} if clean_up is None else {"clean_up_tokenization_spaces": clean_up}
             reply = processor.batch_decode(suffix, skip_special_tokens=True, **kwargs)[0]
+            if with_scores:
+                # Same arithmetic as eval/confidence_count.py: log-softmax of each step's scores at the chosen token.
+                ids = suffix[0].tolist()
+                logprobs = [float(torch.log_softmax(s[0].float(), dim=-1)[t]) for t, s in zip(ids, out.scores)]
+                texts = [processor.tokenizer.decode([t], skip_special_tokens=False) for t in ids]
+                reply = (reply, texts, logprobs)
             del inputs, tokens
             # Return the allocator's cached blocks between requests (~1.2 GiB after warm-up).
             torch.mps.empty_cache()

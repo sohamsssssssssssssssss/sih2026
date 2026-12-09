@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 
+from core.count_confidence import LOW_CONFIDENCE
 from core.counting import COUNTING_TOOL, COUNT_MALFORMED
 from core.grounding import GROUNDING_NO_ANSWER, GROUNDING_TOOL
 from core.gate import OUTSIDE_INDIA, GateDecision, evaluate
@@ -72,11 +73,16 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
         reason = "tool_error"
         record_events(trace_id, "execution", [{"outcome": "error", "error_type": result.value.get("error_type", "ToolError")}])
     if (reason is None and gate.tool in {COUNTING_TOOL, GROUNDING_TOOL} and isinstance(result.value, dict)
-            and result.value.get("answer") in (COUNT_MALFORMED, GROUNDING_NO_ANSWER)):
+            and result.value.get("answer") in (COUNT_MALFORMED, GROUNDING_NO_ANSWER, LOW_CONFIDENCE)):
         reason = "not_answerable"
-        summary = {"policy": "adapter", "detail": result.value["answer"], "outcome": "malformed"}
+        abstained = result.value["answer"] == LOW_CONFIDENCE
+        summary = {"policy": "adapter", "detail": result.value["answer"], "outcome": "abstained" if abstained else "malformed"}
         evidence = (*evidence, *result.evidence, Evidence(kind="text", summary=summary))
-        record_events(trace_id, "execution", [{"tool": gate.tool, **summary}])
+        extra = {}
+        if abstained:  # trace: why, the uncalibrated raw score, which checkpoint and which gate
+            trace = next(e.summary["abstention"] for e in result.evidence if "abstention" in e.summary)
+            extra = {**trace, "checkpoint_sha": result.checkpoint_sha}
+        record_events(trace_id, "execution", [{"tool": gate.tool, **summary, **extra}])
     if reason is not None:
         record_events(trace_id, "answer", [{"rule": "status", "status": "refused", "refusal_reason": reason},
                                           {"rule": "calibration", "outcome": "not_applicable"}])
@@ -105,9 +111,12 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
     confidence, calibration, map_sha = ((None, "unvalidated_tool", None) if experimental else
                                          (None, "gate_warnings", None) if not gate.clean else _calibrate(result, calibration_path))
     answer_status = "answered" if not experimental and gate.clean else "low_confidence"
+    rule = next((e.summary["abstention"] for e in result.evidence if "abstention" in e.summary), None)
     record_events(trace_id, "answer", [{"rule": "calibration", "outcome": calibration, "confidence": confidence,
                                       "tool": result.tool, "tool_version": result.tool_version,
-                                      "checkpoint_sha": result.checkpoint_sha, "map_sha256": map_sha},
+                                      "checkpoint_sha": result.checkpoint_sha, "map_sha256": map_sha,
+                                      **({"abstention_gate_commit": rule["gate_commit"],
+                                          "raw_score_uncalibrated": rule["raw_score_uncalibrated"]} if rule else {})},
                                       {"rule": "status", "status": answer_status, "tool_status": status.status,
                                        "gate_clean": gate.clean}])
     text = clean_result.value.get("answer") if isinstance(clean_result.value, dict) else None

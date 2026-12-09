@@ -97,3 +97,58 @@ class InputTokens(dict):
     @property
     def input_ids(self):
         return self["input_ids"]
+
+
+def mac_provider(monkeypatch, tmp_path, predict):
+    from models.base import ModelReadiness
+    from models.mac_adapters import SHARED_MPS
+    monkeypatch.setattr(counting.sys, "platform", "darwin")
+    monkeypatch.setattr(counting.CountingModel, "readiness", lambda _: ModelReadiness(True))
+    monkeypatch.setattr(SHARED_MPS, "predict", predict)
+    path = tmp_path / "ship.png"
+    Image.new("RGB", (800, 800)).save(path)
+    return counting.CountingModel(), str(path)
+
+
+def test_flag_off_is_the_unchanged_path(monkeypatch, tmp_path):
+    monkeypatch.delenv("SATQUERY_COUNT_ABSTAIN", raising=False)
+    predict = Mock(return_value="3")
+    provider, path = mac_provider(monkeypatch, tmp_path, predict)
+    result = provider.infer([path], "How many ships are there?", declared_aerial=True)
+    assert predict.call_args.kwargs == {"clean_up": False}  # no score extraction
+    assert result["answer"] == "3 (ship)" and result["count"] == 3
+    assert "abstention" not in json.dumps(result)
+
+
+def test_flag_on_answers_above_and_abstains_below(monkeypatch, tmp_path):
+    monkeypatch.setenv("SATQUERY_COUNT_ABSTAIN", "1")
+    for score, abstain in ((0.999, False), (0.2, True)):
+        lps = [float(np.log(score)), -0.1]
+        predict = Mock(return_value=("3", ["3", "<|im_end|>"], lps))
+        provider, path = mac_provider(monkeypatch, tmp_path, predict)
+        result = provider.infer([path], "How many ships are there?", declared_aerial=True)
+        assert predict.call_args.kwargs["with_scores"] is True
+        trace = result["evidence"][0]["abstention"]
+        assert trace["gate_commit"] == "65e6644" and trace["raw_score_uncalibrated"] == pytest.approx(score)
+        if abstain:
+            assert result["answer"] == "Low confidence: count not given." and "count" not in result
+        else:
+            assert result["answer"] == "3 (ship)" and result["count"] == 3
+        assert "confidence" not in {k for k in result if k != "answer"}
+
+
+def test_flag_on_malformed_abstains(monkeypatch, tmp_path):
+    monkeypatch.setenv("SATQUERY_COUNT_ABSTAIN", "1")
+    predict = Mock(return_value=("many", ["many"], [-0.1]))
+    provider, path = mac_provider(monkeypatch, tmp_path, predict)
+    result = provider.infer([path], "How many ships are there?", declared_aerial=True)
+    assert result["answer"] == "Low confidence: count not given."
+    assert result["evidence"][0]["abstention"]["reason"] == "malformed"
+
+
+def test_flag_on_outside_validated_domain_is_unchanged(monkeypatch, tmp_path):
+    monkeypatch.setenv("SATQUERY_COUNT_ABSTAIN", "1")
+    predict = Mock(return_value="3")
+    provider, path = mac_provider(monkeypatch, tmp_path, predict)
+    result = provider.infer([path], "How many ships are there?", declared_aerial=False)  # not declared aerial
+    assert predict.call_args.kwargs == {"clean_up": False} and result["count"] == 3
