@@ -74,15 +74,17 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
         record_events(trace_id, "execution", [{"outcome": "error", "error_type": result.value.get("error_type", "ToolError")}])
     if (reason is None and gate.tool in {COUNTING_TOOL, GROUNDING_TOOL} and isinstance(result.value, dict)
             and result.value.get("answer") in (COUNT_MALFORMED, GROUNDING_NO_ANSWER, LOW_CONFIDENCE)):
-        reason = "not_answerable"
         abstained = result.value["answer"] == LOW_CONFIDENCE
         summary = {"policy": "adapter", "detail": result.value["answer"], "outcome": "abstained" if abstained else "malformed"}
         evidence = (*evidence, *result.evidence, Evidence(kind="text", summary=summary))
-        extra = {}
-        if abstained:  # trace: why, the uncalibrated raw score, which checkpoint and which gate
+        if abstained:  # its own status, not the cloud-cover "low_confidence" warning
             trace = next(e.summary["abstention"] for e in result.evidence if "abstention" in e.summary)
-            extra = {**trace, "checkpoint_sha": result.checkpoint_sha}
-        record_events(trace_id, "execution", [{"tool": gate.tool, **summary, **extra}])
+            record_events(trace_id, "execution", [{"tool": gate.tool, **summary, **trace, "checkpoint_sha": result.checkpoint_sha}])
+            record_events(trace_id, "answer", [{"rule": "status", "status": "abstained_low_confidence", "reason": trace["reason"]},
+                                              {"rule": "calibration", "outcome": "not_applicable"}])
+            return Answer(status="abstained_low_confidence", text=LOW_CONFIDENCE, evidence=evidence, trace_id=trace_id)
+        reason = "not_answerable"
+        record_events(trace_id, "execution", [{"tool": gate.tool, **summary}])
     if reason is not None:
         record_events(trace_id, "answer", [{"rule": "status", "status": "refused", "refusal_reason": reason},
                                           {"rule": "calibration", "outcome": "not_applicable"}])

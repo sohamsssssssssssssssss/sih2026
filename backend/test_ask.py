@@ -674,10 +674,11 @@ def test_counting_abstention_is_refused_with_traced_reason_and_no_probability(ap
     monkeypatch.setattr(CountingModel, "infer", Mock(return_value={
         "answer": cc.LOW_CONFIDENCE, "evidence": [{"outcome": "abstained", "abstention": abstention}]}))
     result = ask(client, upload_photo(client), "How many ships are there?").json()
-    assert (result["status"], result["text"], result["primary"], result["confidence"]) == (
-        "refused", "Low confidence: count not given.", None, None)
+    assert (result["status"], result["text"], result["primary"], result["confidence"], result["refusal_reason"]) == (
+        "abstained_low_confidence", "Low confidence: count not given.", None, None, None)
     events = client.get("/trace/" + result["trace_id"]).json()["events"]
     event = next(e for e in events if e.get("outcome") == "abstained")
     assert event["reason"] == "below_threshold" and event["gate_commit"] == "65e6644"
     assert event["raw_score_uncalibrated"] == 0.21 and event["checkpoint_sha"]
     assert not any("calibrated_probability" in json.dumps(e) for e in events)
+    assert any(e.get("status") == "abstained_low_confidence" for e in events)

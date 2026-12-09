@@ -222,7 +222,8 @@
       "enum": [
         "answered",
         "refused",
-        "low_confidence"
+        "low_confidence",
+        "abstained_low_confidence"
       ],
       "title": "Status",
       "type": "string"

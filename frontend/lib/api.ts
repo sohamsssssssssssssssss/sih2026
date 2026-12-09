@@ -187,7 +187,7 @@ export type AskSceneRef = string | { pack_id: string; patch_id: string };
 type AskEvidence = { kind: string; needs_sensor: string[]; summary: Record<string, unknown> };
 
 export interface AskAnswer {
-  status: "answered" | "low_confidence" | "refused";
+  status: "answered" | "low_confidence" | "abstained_low_confidence" | "refused";
   text: string;
   confidence: number | null;
   refusal_reason: string | null;

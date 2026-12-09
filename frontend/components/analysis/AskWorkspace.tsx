@@ -29,7 +29,7 @@ const CAPABILITY_LABELS: Record<string, string> = {
   landcover: "Land cover", flood: "Flood water", change_vqa: "Change QA", single_image_vqa: "Qwen visual QA",
   grounding: "Grounding", counting: "Counting", optical_sar: "Optical–SAR",
 };
-const OUTCOME = { answered: "Answer", low_confidence: "Low confidence", refused: "Refused" };
+const OUTCOME = { answered: "Answer", low_confidence: "Low confidence", abstained_low_confidence: "Low confidence, count not given", refused: "Refused" };
 const field = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-cobalt";
 const badge = "rounded-full border px-2.5 py-1 text-xs font-semibold";
 
