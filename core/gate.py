@@ -52,6 +52,18 @@ class GateDecision:
         return self.passed and not any(e.summary.get("warning") for e in self.evidence)
 
 
+def _fusion_tool(registry, choice, scenes):
+    """The fusion_landcover tool when the flag is on, the question is land cover and every scene has S1 and S2."""
+    from core.tools.fusion_landcover import enabled
+    if not enabled() or choice.intent != "landcover" or not all(sensors(s) == ("S1", "S2") for s in scenes):
+        return None
+    try:
+        tool = registry.get("fusion_landcover")
+    except UnknownTool:
+        return None
+    return None if tool.status.status == "disabled" else tool
+
+
 def sensors(scene: Scene) -> tuple[str, ...]:
     return ("S1", "S2") if scene.sensor == "S1S2" else (scene.sensor,)
 
@@ -119,7 +131,12 @@ def evaluate(query: Query, scene: Scene, choice: Route, registry: ToolRegistry, 
                 event("cloud", "unknown", scene=index, warning="cloud_unknown")
             elif item.cloud_pct > thresholds.cloud_pct:
                 cloudy = True
-        if cloudy:
+        fusion = _fusion_tool(registry, choice, scenes) if cloudy else None
+        if fusion is not None:  # SATQUERY_FUSION=1 and a co-located S1: fuse instead of the S1-only reroute
+            selected, mode = fusion.name, "S1S2"
+            event("cloud", "fusion_route", observed=scene.cloud_pct, threshold=thresholds.cloud_pct,
+                  warning="optical_cloud_fusion", tool=selected, mode=mode)
+        elif cloudy:
             radar = {"landcover": "landcover", "flood": "flood-otsu"}.get(choice.intent)
             try:
                 radar_tool = registry.get(radar) if radar else None
@@ -149,7 +166,7 @@ def evaluate(query: Query, scene: Scene, choice: Route, registry: ToolRegistry, 
         return refuse("tool_missing", tool=selected, policy="vqa_unavailable", detail=reason)
     if not adapter:
         event("tool_available", "pass", tool=selected, status=tool.status.status)
-    if selected == "landcover":
+    if selected in {"landcover", "fusion_landcover"}:
         required = (("VV", "VH", "B02", "B03", "B04", "B08") if mode == "S1S2" else
                     ("VV", "VH") if mode == "S1" else ("B02", "B03", "B04", "B08"))
         required_sensors = ("S1", "S2") if mode == "S1S2" else ("S1",) if mode == "S1" else ("S2",)

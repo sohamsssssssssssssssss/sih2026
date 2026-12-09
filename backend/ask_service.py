@@ -126,7 +126,7 @@ class AskService:
             if state.expired(): return None
             before=set(getattr(tool,'_loaded',{}))
             try:
-                if tool.name=='landcover' and hasattr(tool,'_load'):
+                if tool.name in ('landcover','fusion_landcover') and hasattr(tool,'_load'):
                     # Metadata gate passed; load under the tool lock before checking
                     # distribution shift against the checkpoint's own TRAIN statistics.
                     _,stats,_,_=tool._load(gate.mode.lower())
