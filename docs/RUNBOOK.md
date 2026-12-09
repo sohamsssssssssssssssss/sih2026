@@ -12,12 +12,29 @@
    export SATQUERY_QWEN_MODEL_DIR="$HOME/Models/qwen2.5-vl-3b-pinned"
    export SATQUERY_GROUNDING_ADAPTER_DIR="$HOME/Downloads/grounding-train/adapter"
    export SATQUERY_COUNTING_ADAPTER_DIR="$HOME/Downloads/counting-train/adapter"
+   export SATQUERY_COUNT_ABSTAIN=1 SATQUERY_FUSION=1 SATQUERY_CHANGE=0   # finale flag set, see below
    SATQUERY_MAC_ADAPTERS=1 SATQUERY_VQA_MLX=0 SATQUERY_OFFLINE=1 bash scripts/run-demo.sh
    ```
 
 3. In a second Terminal window, run `cd ~/sih2026-integ && make demo-check`. Every item must print PASS and the last line must read `ALL PASS`. The first question loads the 7.5 GB base, so the check takes about a minute. It also warms the model, so the first question on stage is fast.
 4. Open one browser tab at [Ask](http://127.0.0.1:3000/ask) and nothing else.
 5. When uploading, choose **Optical aerial or satellite image** only for DIOR-style optical tiles. For any other image, choose **Unknown or other image**. Domain labels follow that declaration (see End-to-end demo check below).
+
+## Finale flag set
+
+Every gated model is behind a flag that is off unless exported. The finale morning uses:
+
+```bash
+export SATQUERY_COUNT_ABSTAIN=1 SATQUERY_FUSION=1 SATQUERY_CHANGE=0
+```
+
+| Flag | What it does | Gate |
+| --- | --- | --- |
+| `SATQUERY_COUNT_ABSTAIN=1` | Counting answers "Low confidence: count not given." (status `abstained_low_confidence`) when the frozen abstention rule says the count is unreliable. No probability is shown. | CONFIDENCE-COUNT-V1: abstention passed, calibration failed ([ANALYSIS](../results/confidence-count-v1/ANALYSIS.md), [erratum](../results/confidence-count-v1/ERRATUM.md)) |
+| `SATQUERY_FUSION=1` | On a cloudy optical scene (cloud above 50%) that also has Sentinel-1, land cover is answered from S1+S2 late fusion instead of the S1-only reroute. Labelled outside tested domain, unverified; scores uncalibrated. Needs `local-models/fusion-v1/` (hash-pinned). | FUSION-V1: PASS on BigEarthNet Europe under simulated cloud ([ANALYSIS](../results/fusion-v1/ANALYSIS.md)) |
+| `SATQUERY_CHANGE=0` | Two-scene change questions keep refusing. The Ask UI cannot pick a second scene, so change is API-only, and the model misreads brightness offsets as change ([guard](change-v2-guard.md)). Set to 1 only for API tests, with two scenes from one product and processing baseline. Needs `local-models/change-v2/` (hash-pinned). | CHANGE-V2: PASS on OSCD non-India cities, reproduced ([README](../results/change-v2-repro/README.md)) |
+
+The soak and `make demo-check` must pass with this set and with all flags off (`unset` the three variables).
 
 ## DEMO SETUP
 
