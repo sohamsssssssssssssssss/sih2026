@@ -115,3 +115,13 @@ A change route for two-scene optical questions may serve the model, labelled "va
 ## 12. Budget and outputs
 
 About 4 GPU hours on Kaggle (T4). `results/change-v2/` holds **aggregates only**: per-city and pooled F1 and IoU for the model and all baselines, the CIs, thresholds, the selection record (validation cities, strongest baseline, epoch, threshold), pass/fail per condition, the config hash, the runner's code commit and the data file hashes. No imagery, per-pixel or per-row predictions, or checkpoints are committed.
+
+## Amendment 1 (9 Dec 2026, before any run: data facts from the archive)
+
+The archive was opened for the first time after registration. It corrects three data facts quoted in section 2. No threshold, metric, split, baseline, model, control or pass rule changes.
+
+1. **Labels.** In the archive, `<city>-cm.tif` holds **1 = no change and 2 = change** (not 0 and 1 as quoted in section 2). Change = TIF value 2 and no change = value 1, for all 24 cities. The `cm.png` files are not used anywhere (one of them, aguasclaras, is not a clean 0/255 image). The runner stops with an error on any other TIF value.
+2. **Bands.** The `_rect` B02, B03, B04 and B08 are used for all cities, as registered, because t1 and t2 must share one grid. They are bit-identical to the native files except for the date-2 bands of **saclay_e, abudhabi and hongkong (train) and saclay_w (test)**, where the native date-2 grid differs from the date-1 grid and the dataset authors resampled it with an unknown method. This is a limitation. (The section 2 note that the paper says about 600 × 600 px is also loose: city sizes run from 241 × 385 to 1180 × 1070.)
+3. **Counts.** Train: 6,517,578 px, 149,190 change (2.3%). Test: 3,077,936 px, 159,077 change (5.2%). The test change share is more than twice the train share. This is a limitation for F1, which depends on the change share. Thresholds are chosen on the validation cities, not tuned to test.
+
+The 14 / 10 split, the city lists, the dates and the uint16 dtype matched the gate's expectations.
