@@ -79,3 +79,6 @@ change-v2-private/
 /results/change-v2/**/*.npy
 /results/change-v2/**/*.npz
 /results/change-v2/**/*.pt
+
+# CONFIDENCE-COUNT-V1 per-row answers and scores. Only aggregates under results/confidence-count-v1/ are committed.
+confidence-count-v1-private/
