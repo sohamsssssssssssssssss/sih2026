@@ -1,0 +1,23 @@
+{
+ "gate": "docs/gates/CONFIDENCE-COUNT-V1.md",
+ "platt": {
+  "coef": 3.7811117650118082,
+  "intercept": 2.1194122876712367
+ },
+ "threshold": 0.8140058140214318,
+ "val": {
+  "rows": 1000,
+  "accuracy": 0.79,
+  "coverage": 0.787,
+  "answered": 787,
+  "answered_accuracy": 0.9008894536213469
+ },
+ "inputs": {
+  "val_list_sha256": "5d3abb80bab482ff9da6438f54567dfd54503d7738663cbca6caec64fd742634",
+  "val_scored_sha256": "8921b34530a05c2c30d9cb09616b9723088e36fe74900256e074559f20548717",
+  "code_sha256": {
+   "confidence_count.py": "b6cf174e9747739a4b0e5ca3e7154ae50323ecf2743b0ac0550f59738ee0e1b2"
+  }
+ },
+ "code_commit": "62dc08e"
+}
