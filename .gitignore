@@ -82,3 +82,6 @@ change-v2-private/
 
 # CONFIDENCE-COUNT-V1 per-row answers and scores. Only aggregates under results/confidence-count-v1/ are committed.
 confidence-count-v1-private/
+
+# FUSION-V1 checkpoints copied for the app (hashes pinned in core/tools/fusion_landcover.py). Never committed.
+/local-models/
