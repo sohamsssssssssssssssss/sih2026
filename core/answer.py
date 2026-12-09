@@ -1,5 +1,6 @@
 """Gate-before-execution orchestration and conservative contract assembly."""
 from bisect import bisect_left
+from dataclasses import replace
 import hashlib
 import json
 import math
@@ -8,11 +9,14 @@ from pathlib import Path
 from core.count_confidence import LOW_CONFIDENCE
 from core.counting import COUNTING_TOOL, COUNT_MALFORMED
 from core.grounding import GROUNDING_NO_ANSWER, GROUNDING_TOOL
-from core.gate import OUTSIDE_INDIA, GateDecision, evaluate
+from core.gate import OUTSIDE_INDIA, GateDecision, _change_tool, evaluate
 from core.registry import ToolRegistry
 from core.router import CHANGE_UNSUPPORTED, Route, VQA_MLX, route
 from core.schema import Answer, Evidence, Query, Scene, ToolResult, ToolStatus
 from orchestrator.trace import append_record
+
+
+CHANGE_V2_ROUTE = "Two-scene optical change (CHANGE-V2, experimental)"
 
 
 def record_events(trace_id: str, phase: str, events):
@@ -138,6 +142,8 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
 def decide(query: Query, scene: Scene, registry: ToolRegistry, *, trace_id: str, **gate_inputs) -> tuple[Route, GateDecision]:
     choice = route(query, scene, has_second_scene=gate_inputs.get("second_scene") is not None,
                    vqa_mlx=VQA_MLX in registry.names())
+    if gate_inputs.get("second_scene") is not None and _change_tool(registry):  # SATQUERY_CHANGE=1 and change_v2 registered
+        choice = replace(choice, reason=CHANGE_V2_ROUTE)
     record_events(trace_id, "route", [{"intent": choice.intent, "reason": choice.reason}])
     record_events(trace_id, "route", [{"rank": i, "tool": name, "reason": choice.reason}
                                       for i, name in enumerate(choice.tools, 1)])

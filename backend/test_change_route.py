@@ -1,4 +1,5 @@
 """SATQUERY_CHANGE: two optical scenes on one 10 m grid route to the CHANGE-V2 map; everything else is unchanged."""
+from pathlib import Path
 import shutil
 
 from fastapi.testclient import TestClient
@@ -19,12 +20,12 @@ BANDS = ('B02', 'B03', 'B04', 'B08')
 needs_checkpoint = pytest.mark.skipif(not (C.DEFAULT_DIR / 'change-v2.pt').is_file(), reason='change checkpoint absent')
 
 
-def scene_tif(seed, *, origin=(500000, 2400000), size=96, bands=BANDS, pixel=10, cloud=None):
+def scene_tif(seed, *, origin=(500000, 2400000), size=96, bands=BANDS, pixel=10, cloud=None, offset=0):
     rng = np.random.default_rng(seed)
     with MemoryFile() as memory:
         with memory.open(driver='GTiff', width=size, height=size, count=len(bands), dtype='float32', crs='EPSG:32643',
                          transform=from_origin(*origin, pixel, pixel)) as dst:
-            dst.write((1500 + rng.normal(0, 300, (len(bands), size, size))).clip(0, 10000).astype('float32'))
+            dst.write((1500 + offset + rng.normal(0, 300, (len(bands), size, size))).clip(0, 10000).astype('float32'))
             for i, name in enumerate(bands, 1):
                 dst.set_band_description(i, name); dst.update_tags(i, units='reflectance_x1e4')
             if cloud is not None: dst.update_tags(cloud_pct=str(cloud))
@@ -132,3 +133,59 @@ def test_one_flipped_byte_fails_closed(tmp_path):
     (tmp_path / 'change-v2.pt').write_bytes(bytes(data))
     with pytest.raises(ValueError, match='pinned SHA-256'):
         ChangeV2Tool(tmp_path)._load()
+
+
+FRESH = Path(__file__).resolve().parents[1] / 'data/fresh-backups'
+
+
+def test_guard_refuses_ludhiana_v1_vs_v2_one_thousand_dn_offset(api, monkeypatch):
+    monkeypatch.setenv('SATQUERY_CHANGE', '1')
+    client, svc = api
+    one, two = (up(client, (FRESH / f'{n}.tif').read_bytes()) for n in ('ludhiana-s2', 'ludhiana-s2-v2'))
+    a = change(client, one, two)
+    assert a['status'] == 'refused' and a['refusal_reason'] == 'not_answerable' and a['primary'] is None
+    assert a['text'].startswith('Refused: the two scenes differ in overall brightness (band ') and 'differs by 1000 DN' in a['text']
+    guard = next(e for e in svc.verified_trace(a['trace_id'])['events'] if e.get('rule') == 'radiometric_guard')
+    assert guard['outcome'] == 'refused' and guard['fired'] == 'median' and set(guard['median_diff_dn']) == set(BANDS)
+
+
+@needs_checkpoint
+def test_guard_passes_identical_scenes_and_records_zero_differences(api, monkeypatch):
+    monkeypatch.setenv('SATQUERY_CHANGE', '1')
+    client, svc = api
+    a = change(client, up(client, scene_tif(1)), up(client, scene_tif(1)))
+    assert a['primary']['value']['percent_changed'] < 1.0
+    guard = next(e for e in svc.verified_trace(a['trace_id'])['events'] if e.get('rule') == 'radiometric_guard')
+    assert guard['outcome'] == 'pass' and all(v == 0 for v in guard['median_diff_dn'].values())
+
+
+@needs_checkpoint
+def test_guard_passes_200_dn_and_refuses_400_dn(api, monkeypatch):
+    monkeypatch.setenv('SATQUERY_CHANGE', '1')
+    client, _ = api
+    ok = change(client, up(client, scene_tif(1)), up(client, scene_tif(1, offset=200)))
+    assert ok['status'] == 'low_confidence' and ok['primary']['tool'] == 'change_v2'
+    no = change(client, up(client, scene_tif(1)), up(client, scene_tif(1, offset=400)))
+    assert no['status'] == 'refused' and 'differs by 400 DN' in no['text']
+
+
+def test_guard_metadata_mismatch_refuses_and_matching_metadata_passes():
+    from core import change_guard as G
+    x = np.full((4, 8, 8), 1500.0)
+    bad = G.check(x, x, {'collection': 'sentinel-2-l2a'}, {'collection': 'sentinel-2-l1c'})
+    assert bad['rule'] == 'metadata' and 'collection: sentinel-2-l2a against sentinel-2-l1c' in bad['text']
+    assert G.check(x, x, {'collection': 'sentinel-2-l2a'}, {'collection': 'sentinel-2-l2a'})['rule'] is None
+    assert G.check(x, x, {'collection': 'a'}, {})['rule'] is None  # a key only one scene carries is not compared
+    assert G.check(x, x + 300, None, None)['rule'] is None and G.check(x, x + 301, None, None)['rule'] == 'median'
+
+
+def test_route_trace_names_the_change_route_only_with_the_flag(api, monkeypatch):
+    client, svc = api
+    one, two = pair(client)
+    off = change(client, one, two)
+    from core.router import CHANGE_UNSUPPORTED
+    assert {e['reason'] for e in svc.verified_trace(off['trace_id'])['events'] if e.get('phase') == 'route'} == {CHANGE_UNSUPPORTED}
+    monkeypatch.setenv('SATQUERY_CHANGE', '1')
+    on = change(client, one, two)
+    reasons = {e['reason'] for e in svc.verified_trace(on['trace_id'])['events'] if e.get('phase') == 'route'}
+    assert reasons == {'Two-scene optical change (CHANGE-V2, experimental)'}

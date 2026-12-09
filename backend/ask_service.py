@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from backend.ask_scenes import SceneStore
 from backend.config import AskConfig, ROOT
+from core import change_guard
 from core.answer import assemble, decide, record_events
 from core.gate import GateDecision, OUTSIDE_INDIA, Thresholds
 from core import registry as registry_module
@@ -157,6 +158,17 @@ class AskService:
                             state.closed=True
                             return assemble(None,gate,None,trace_id=state.trace_id)
                     before=after_load
+                if tool.name=='change_v2':
+                    verdict=change_guard.check(first.arrays['s2']['pixels'],second.arrays['s2']['pixels'],first.provenance,second.provenance)
+                    with state.lock:
+                        record_events(state.trace_id,'gate',[{'rule':'radiometric_guard','outcome':'refused' if verdict['rule'] else 'pass',
+                                      'fired':verdict['rule'],'key':verdict['key'],'median_diff_dn':verdict['median_diff_dn'],
+                                      'max_median_diff_dn':change_guard.MAX_MEDIAN_DIFF_DN}])
+                        if verdict['rule']:
+                            refusal=Evidence(kind='text',summary={'rule':'radiometric_guard','outcome':'refused','policy':'adapter',
+                                             'detail':verdict['text'],'fired':verdict['rule'],'median_diff_dn':verdict['median_diff_dn']})
+                            state.closed=True
+                            return assemble(None,GateDecision(gate.tool,gate.mode,'not_answerable',(*gate.evidence,refusal)),None,trace_id=state.trace_id)
                 pixels=({'t1':first.arrays['s2'],'t2':second.arrays['s2'],'scene2_id':second.scene.scene_id}
                         if tool.name=='change_v2' else first.pixels(tool.name,gate.mode,self.config.data_dir/'previews'))
                 with state.lock:
