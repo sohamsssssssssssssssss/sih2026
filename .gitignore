@@ -68,3 +68,4 @@ frontend/public/maplibre/
 fusion-v1-private/
 /results/fusion-v1/**/*.npy
 /results/fusion-v1/**/*.pt
+config/
