@@ -122,8 +122,8 @@ Not a new model. What we contribute is an agent that refuses rather than guesses
 Source: integ:docs/plan/DECISIONS.md:57-66; integ:docs/hypotheses/T13b.md; integ:results/t13b/REPORT.md:5
 
 **28. Is optical-SAR "fusion" a learned model?**
-No. It reports deterministic Sentinel-2 indices and Sentinel-1 backscatter summaries on co-registered inputs. It has no accuracy evaluation yet.
-Source: integ:README.md:19; integ:docs/research/ps-requirement-gap-matrix.md:13; integ:core/tool_status.json:18
+The live app is not: it reports deterministic Sentinel-2 indices and Sentinel-1 backscatter summaries on co-registered inputs. Separately, a learned S1+S2 fusion model (late fusion) has been evaluated on BigEarthNet under simulated cloud, and it passed its pre-registered gate (FUSION-V1; the gain over S2-only grows with cloud cover). Caveats: late fusion averages two separately trained models, so part of the gain may be an ensemble effect; and the evaluation used simulated opaque cloud, Europe rather than India, and one training seed. It is not wired into the app.
+Source: integ:README.md:19; integ:docs/research/ps-requirement-gap-matrix.md:13; integ:core/tool_status.json:18; integ:results/fusion-v1/ANALYSIS.md
 
 ## The failed promotion gate
 

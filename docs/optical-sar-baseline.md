@@ -1,6 +1,6 @@
 # Deterministic optical–SAR baseline
 
-SatQuery's `optical_sar` capability executes a non-learned baseline named `optical-sar-deterministic`, version `sentinel2-indices__sentinel1-backscatter-v1`. It demonstrates joint extraction from an already co-registered Sentinel-2/Sentinel-1 pair. It does not establish fusion-model accuracy.
+SatQuery's `optical_sar` capability executes a non-learned baseline named `optical-sar-deterministic`, version `sentinel2-indices__sentinel1-backscatter-v1`. It demonstrates joint extraction from an already co-registered Sentinel-2/Sentinel-1 pair. It does not establish fusion-model accuracy. A separate learned late-fusion model was evaluated on BigEarthNet under simulated cloud and passed its gate (`results/fusion-v1/ANALYSIS.md`); it is not served by this tool.
 
 ## Input contract
 

@@ -1,0 +1,20 @@
+{
+  "title": "FUSION-V1: BigEarthNet land cover under simulated cloud",
+  "selected": "late",
+  "val_macro_map_at_50": {
+    "late": 0.6658043122363105,
+    "early": 0.6577919302441431,
+    "mid": 0.6558384621931781
+  },
+  "tie_order": [
+    "late",
+    "early",
+    "mid"
+  ],
+  "best_epochs": {
+    "s1": 30,
+    "s2": 30,
+    "early": 30,
+    "mid": 30
+  }
+}
