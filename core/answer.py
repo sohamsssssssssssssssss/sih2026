@@ -135,7 +135,8 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
     if not isinstance(text, str):
         text = "Tool result available in evidence."
     if any(e.summary.get("warning") == "cloud_unknown" for e in evidence):
-        text += " Cloud cover not checked (no cloud metadata)."
+        text = text.rstrip()
+        text += ("" if text.endswith((".", "!", "?")) else ".") + " Cloud cover not checked (no cloud metadata)."
     return Answer(status=answer_status, text=text,
                   confidence=confidence, primary=clean_result, sensors_used=("S1", "S2") if gate.mode == "S1S2" else (gate.mode,),
                   evidence=(*evidence, *clean_result.evidence, label), trace_id=trace_id)

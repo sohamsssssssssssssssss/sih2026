@@ -148,11 +148,11 @@ The fp16 weights hold 7.05 GiB, and a request needs up to ~1.5 GiB more. Getting
 
 With the demo servers running, `make demo-check` (`.venv/bin/python -m eval.demo_check`) asks fixed questions on the repo's demo scenes and prints PASS/FAIL for:
 
-- counting, grounding (box inside the image) and yes/no VQA on `data/demo/grounding/07272.jpg`
+- counting, grounding (box inside the image) and yes/no VQA on `data/demo/grounding/07272.jpg`; a base-Qwen VQA answer must carry "outside tested domain, unverified"
 - the refusal of 07272.jpg uploaded as SAR and of the 4-band `tests/fixtures/punjab-s2.tif`
 - the "outside tested domain, unverified" label on a non-DIOR LoveDA image uploaded as "Unknown or other image"
 
-It also records, as INFO, that the same LoveDA image declared optical aerial gets "validated domain". The label follows the uploader's declaration.
+- a domain label on the same LoveDA image declared optical aerial. The label follows the uploader's declaration ("validated domain"). With `SATQUERY_COUNT_ABSTAIN=1` this count abstains: the check then requires "Low confidence: count not given." and reads the label from the answer's evidence, where the UI also shows it.
 
 ## Measure memory after a fresh restart
 

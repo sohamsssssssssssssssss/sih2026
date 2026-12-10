@@ -17,6 +17,7 @@ MULTIBAND = ROOT / "tests/fixtures/punjab-s2.tif"  # 4 bands: B02, B03, B04, B08
 NON_DIOR = ROOT / "data/demo/resolution/loveda_LoveDA_images_png_0_gsd1.0.png"
 VALIDATED = "validated domain"
 UNVERIFIED = "outside tested domain, unverified"
+LOW_CONFIDENCE = "Low confidence: count not given."
 REFUSAL = "No answer: counting and grounding require optical imagery. SAR and multispectral inputs are unsupported."
 COUNT_FORMAT = re.compile(r"^\d+ \([a-z ]+\)$")
 YES_NO_FORMAT = re.compile(r"^(Yes(, \d+)?|No)$", re.IGNORECASE)
@@ -46,7 +47,9 @@ class Client:
 
 
 def evidence(answer, kind):
-    found = [e["summary"] for e in (answer.get("primary") or {}).get("evidence", []) if e["summary"].get("type") == kind]
+    """The tool's own evidence. An abstained count has no primary; its counting evidence is in the answer's evidence."""
+    items = (answer.get("primary") or {}).get("evidence") or ([] if answer.get("primary") else answer.get("evidence", []))
+    found = [e["summary"] for e in items if e["summary"].get("type") == kind]
     return found[0] if found else {}
 
 
@@ -79,8 +82,22 @@ def check_grounding(answer):
 
 def check_yes_no(answer):
     text = str((answer.get("primary") or {}).get("value", {}).get("answer", ""))
-    return [("route", tool(answer) in ("qwen2.5vl-3b", "vqa_b13_mlx"), tool(answer)),
-            ("format", bool(YES_NO_FORMAT.match(text)), text)]
+    checks = [("route", tool(answer) in ("qwen2.5vl-3b", "vqa_b13_mlx"), tool(answer)),
+              ("format", bool(YES_NO_FORMAT.match(text)), text)]
+    if tool(answer) == "qwen2.5vl-3b":  # base Qwen (SATQUERY_VQA_MLX=0) is never validated: it must say so
+        checks.append(("label", evidence(answer, "vqa").get("domain") == UNVERIFIED, evidence(answer, "vqa").get("domain")))
+    return checks
+
+
+def check_declared(answer):
+    """Non-DIOR image declared optical aerial: the label follows the declaration. With SATQUERY_COUNT_ABSTAIN=1 the
+    count may abstain; then the answer must be the abstention and still carry its domain label."""
+    domain = evidence(answer, "counting").get("domain")
+    checks = [("status (recorded)", None, answer.get("status")),
+              ("label present", domain in (VALIDATED, UNVERIFIED), domain)]
+    if answer.get("status") == "abstained_low_confidence":
+        checks.insert(1, ("abstention", answer.get("text") == LOW_CONFIDENCE and not answer.get("primary"), answer.get("text")))
+    return checks
 
 
 def check_refused(answer):
@@ -102,7 +119,7 @@ def items(client):
     declared = client.upload(NON_DIOR, "aerial")
     answer = client.ask(declared, "How many vehicles are in this image?")
     # The label rules trust the uploader's declaration; there is no learned domain detector.
-    yield "non-DIOR upload declared optical aerial", [("label (recorded)", None, evidence(answer, "counting").get("domain"))]
+    yield "non-DIOR upload declared optical aerial", check_declared(answer)
 
 
 def main():

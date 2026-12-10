@@ -1,4 +1,5 @@
-from eval.demo_check import REFUSAL, UNVERIFIED, VALIDATED, check_counting, check_grounding, check_refused, check_yes_no
+from eval.demo_check import (LOW_CONFIDENCE, REFUSAL, UNVERIFIED, VALIDATED, check_counting, check_declared, check_grounding,
+                              check_refused, check_yes_no)
 
 
 def answer(tool, value, *summaries, status="answered", text=""):
@@ -7,7 +8,7 @@ def answer(tool, value, *summaries, status="answered", text=""):
 
 
 def passed(checks):
-    return all(ok for _, ok, _ in checks)
+    return all(ok is not False for _, ok, _ in checks)  # None = recorded only, as in demo_check.report
 
 
 def test_counting_needs_route_format_and_label():
@@ -26,9 +27,30 @@ def test_grounding_box_must_be_inside_and_ordered():
     assert not passed(check_grounding(grounded([0.3, 0.2, 0.1, 0.4])))
 
 
+BASE_LABEL = {"type": "vqa", "domain": UNVERIFIED}
+
+
 def test_yes_no_format_and_refusal():
-    assert passed(check_yes_no(answer("qwen2.5vl-3b", {"answer": "Yes, 1"})))
-    assert passed(check_yes_no(answer("qwen2.5vl-3b", {"answer": "No"})))
-    assert not passed(check_yes_no(answer("qwen2.5vl-3b", {"answer": "1"})))
+    assert passed(check_yes_no(answer("qwen2.5vl-3b", {"answer": "Yes, 1"}, BASE_LABEL)))
+    assert passed(check_yes_no(answer("qwen2.5vl-3b", {"answer": "No"}, BASE_LABEL)))
+    assert not passed(check_yes_no(answer("qwen2.5vl-3b", {"answer": "1"}, BASE_LABEL)))
     assert passed(check_refused({"status": "refused", "text": REFUSAL, "primary": None}))
     assert not passed(check_refused({"status": "refused", "text": "Cannot answer: tool_error.", "primary": None}))
+
+
+def test_base_qwen_vqa_must_carry_the_unverified_label():
+    assert not passed(check_yes_no(answer("qwen2.5vl-3b", {"answer": "Yes, 1"})))
+    assert not passed(check_yes_no(answer("qwen2.5vl-3b", {"answer": "Yes, 1"}, {"type": "vqa", "domain": VALIDATED})))
+    assert passed(check_yes_no(answer("vqa_b13_mlx", {"answer": "Yes, 1"}, {"label": "experimental"})))  # B13 unchanged
+
+
+def test_declared_aerial_count_abstained_or_answered_must_carry_a_label():
+    label = {"type": "counting", "domain": VALIDATED, "outcome": "abstained"}
+    abstained = {"status": "abstained_low_confidence", "text": LOW_CONFIDENCE, "primary": None,
+                 "evidence": [{"summary": {"rule": "gate"}}, {"summary": label}]}
+    checks = check_declared(abstained)
+    assert passed(checks) and dict((name, seen) for name, _, seen in checks)["label present"] == VALIDATED
+    assert not passed(check_declared({**abstained, "evidence": [{"summary": {"rule": "gate"}}]}))
+    assert not passed(check_declared({**abstained, "text": "3 (vehicle)"}))
+    assert passed(check_declared(answer("qwen-counting-v2", {"answer": "0 (vehicle)"}, {"type": "counting", "domain": VALIDATED})))
+    assert not passed(check_declared(answer("qwen-counting-v2", {"answer": "0 (vehicle)"})))

@@ -251,8 +251,22 @@ def test_unknown_cloud_answer_explains_metadata_gap(tmp_path):
     answer = run_query(Query(text='Map land cover', qtype='landcover'), a, {'S2': b'pixels'}, reg,
                        trace_id='unknown-cloud')
     assert answer.status == 'low_confidence' and answer.confidence is None
-    assert 'Uncalibrated' in answer.text and 'Cloud cover not checked (no cloud metadata).' in answer.text
+    assert answer.text == 'Uncalibrated coarse land-cover presence scores. Cloud cover not checked (no cloud metadata).'
     assert any(e.summary.get('warning') == 'cloud_unknown' for e in answer.evidence)
+
+
+@pytest.mark.parametrize('reply, text', [
+    ('Yes, 1', 'Yes, 1. Cloud cover not checked (no cloud metadata).'),
+    ('3 (ship)', '3 (ship). Cloud cover not checked (no cloud metadata).'),
+    ('Located the requested object.', 'Located the requested object. Cloud cover not checked (no cloud metadata).'),
+])
+def test_cloud_note_is_a_separate_sentence_for_every_tool(tmp_path, reply, text):
+    reg = registry(tmp_path)
+    tool = reg.get('landcover')
+    tool.run = lambda *_: ToolResult(tool=tool.name, tool_version=tool.version, latency_ms=1, value={'answer': reply})
+    answer = run_query(Query(text='Map land cover', qtype='landcover'), scene(cloud_pct=None), {'S2': b'pixels'}, reg,
+                       trace_id='cloud-note-' + str(len(reply)))
+    assert answer.text == text
 
 
 @pytest.mark.parametrize('text,qtype,with_pair', [
