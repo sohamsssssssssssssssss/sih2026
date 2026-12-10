@@ -62,7 +62,8 @@ it("names the checks that could not run instead of saying low confidence", async
   const heading = await screen.findByRole("heading", { name: "Checks not run: cloud cover, image statistics" });
   expect(heading).toHaveClass("text-sky-900");
   expect(screen.queryByRole("heading", { name: "Low confidence" })).not.toBeInTheDocument();
-  expect(screen.getByText("validated domain")).toBeInTheDocument();
+  expect(screen.getAllByText("validated domain").length).toBeGreaterThan(0);
+  expect(screen.getByRole("group", { name: "Why trust this answer?" })).not.toHaveAttribute("open");
 });
 
 it("keeps the low confidence heading for low_confidence answers", async () => {

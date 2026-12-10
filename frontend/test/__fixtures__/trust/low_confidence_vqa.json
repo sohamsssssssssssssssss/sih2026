@@ -1,0 +1,437 @@
+{
+ "_derived": "derived, synthetic outputs: the model's outputs on 07272 (a DIOR test-split image) are replaced with obviously synthetic values",
+ "answer": {
+  "status": "low_confidence",
+  "text": "Yes, 123. Cloud cover not checked (no cloud metadata).",
+  "confidence": null,
+  "refusal_reason": null,
+  "sensors_used": [
+   "RGB_HR"
+  ],
+  "primary": {
+   "tool": "qwen2.5vl-3b",
+   "tool_version": "Qwen/Qwen2.5-VL-3B-Instruct",
+   "checkpoint_sha": null,
+   "value": {
+    "answer": "Yes, 123"
+   },
+   "raw_confidence": null,
+   "evidence": [
+    {
+     "kind": "text",
+     "uri": null,
+     "summary": {
+      "type": "vqa",
+      "domain": "outside tested domain, unverified",
+      "model_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+      "reason": "base model; gated VQA model (B13) not loaded in this profile"
+     },
+     "needs_sensor": []
+    }
+   ],
+   "latency_ms": 1423
+  },
+  "verification": {},
+  "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+  "evidence": [
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "answerability",
+     "outcome": "pass"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "second_date",
+     "outcome": "not_applicable"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud_threshold",
+     "outcome": "used",
+     "scene": 0,
+     "threshold": 50.0,
+     "observed": null,
+     "provenance": "PROVISIONAL"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud",
+     "outcome": "unknown",
+     "scene": 0,
+     "warning": "cloud_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud",
+     "outcome": "pass"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "tool_available",
+     "outcome": "pass",
+     "tool": "qwen2.5vl-3b",
+     "status": "experimental_unvalidated"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "sensors",
+     "outcome": "pass",
+     "required": [],
+     "scene": 0
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "bands",
+     "outcome": "pass",
+     "required": [],
+     "scene": 0
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood_threshold",
+     "outcome": "used",
+     "threshold": 2.0,
+     "provenance": "PROVISIONAL"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood",
+     "outcome": "unknown",
+     "band": "red",
+     "scene": 0,
+     "warning": "ood_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood",
+     "outcome": "unknown",
+     "band": "green",
+     "scene": 0,
+     "warning": "ood_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood",
+     "outcome": "unknown",
+     "band": "blue",
+     "scene": 0,
+     "warning": "ood_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "gate",
+     "outcome": "pass",
+     "clean": false
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "type": "vqa",
+     "domain": "outside tested domain, unverified",
+     "model_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+     "reason": "base model; gated VQA model (B13) not loaded in this profile"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "tool_status": "experimental_unvalidated",
+     "label": "experimental_unvalidated"
+    },
+    "needs_sensor": []
+   }
+  ]
+ },
+ "trace": {
+  "events": [
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "config",
+    "thresholds_sha256": "75fffda008ca4199f1b91accb3ed9fbc985582308bfaf423e6915e1020ab274e",
+    "thresholds": {
+     "cloud_pct": 50.0,
+     "nodata_pct": 50.0,
+     "ood_std": 2.0,
+     "india_bounds": [
+      68.0,
+      6.0,
+      98.0,
+      38.0
+     ]
+    },
+    "timeout_s": 60.0,
+    "source": "demo-check",
+    "prev_hash": "73ab1acb68f4d5fe1ed13ec67d768acf97d36ab543a772e863fe5e478b359775",
+    "record_hash": "31dd495a83bfea9d773e032831837f3154d726e66a5776901f396aa2d7354546"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "scene",
+    "scene_id": "019f494d13025167888a0466d164dffd40dfd7334bc95e9dfc15bc39566781b7",
+    "source": "uploaded image (declared optical aerial/satellite)",
+    "prev_hash": "31dd495a83bfea9d773e032831837f3154d726e66a5776901f396aa2d7354546",
+    "record_hash": "5dc5e43d173c2d18825fe8ae2f6b52e5b8ba83831a9a03466e7d40d27e806f1f"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "route",
+    "intent": "general",
+    "reason": "Unknown/general text: VLM fallback",
+    "prev_hash": "5dc5e43d173c2d18825fe8ae2f6b52e5b8ba83831a9a03466e7d40d27e806f1f",
+    "record_hash": "20b8fceb43867f6e0148fba9feb38318a7fcedab5f7743f8d626cbbf850c0328"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "route",
+    "rank": 1,
+    "tool": "qwen2.5vl-3b",
+    "reason": "Unknown/general text: VLM fallback",
+    "prev_hash": "20b8fceb43867f6e0148fba9feb38318a7fcedab5f7743f8d626cbbf850c0328",
+    "record_hash": "817ca9c42d64ac829443e1dfaaebe0cf9f068b09f5afb3d25cf0f61068bc8621"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "answerability",
+    "outcome": "pass",
+    "needs_sensor": [],
+    "prev_hash": "817ca9c42d64ac829443e1dfaaebe0cf9f068b09f5afb3d25cf0f61068bc8621",
+    "record_hash": "3c86bc0268e607bc3032dbca26622e2e0da2b03b828e4caeba23372c9ace86ab"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "second_date",
+    "outcome": "not_applicable",
+    "needs_sensor": [],
+    "prev_hash": "3c86bc0268e607bc3032dbca26622e2e0da2b03b828e4caeba23372c9ace86ab",
+    "record_hash": "deb59061e2179dc1e95ff22f209e07c25ba88e2b6c523f84386cb06b856657c1"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "cloud_threshold",
+    "outcome": "used",
+    "scene": 0,
+    "threshold": 50.0,
+    "observed": null,
+    "provenance": "PROVISIONAL",
+    "needs_sensor": [],
+    "prev_hash": "deb59061e2179dc1e95ff22f209e07c25ba88e2b6c523f84386cb06b856657c1",
+    "record_hash": "c36304513c7438acf35cc36a9c8dc69070d7ba6df52d88f655022b46b1c9116a"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "cloud",
+    "outcome": "unknown",
+    "scene": 0,
+    "warning": "cloud_unknown",
+    "needs_sensor": [],
+    "prev_hash": "c36304513c7438acf35cc36a9c8dc69070d7ba6df52d88f655022b46b1c9116a",
+    "record_hash": "b5c0f0c97bbbc00fa291fb712e6f0c141561ed53a21110a0bc5ad06f720c1a57"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "cloud",
+    "outcome": "pass",
+    "needs_sensor": [],
+    "prev_hash": "b5c0f0c97bbbc00fa291fb712e6f0c141561ed53a21110a0bc5ad06f720c1a57",
+    "record_hash": "c3077427395b52ae829d4da436430193637a3aca53bc2a4887e9a3dc0e020e29"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "tool_available",
+    "outcome": "pass",
+    "tool": "qwen2.5vl-3b",
+    "status": "experimental_unvalidated",
+    "needs_sensor": [],
+    "prev_hash": "c3077427395b52ae829d4da436430193637a3aca53bc2a4887e9a3dc0e020e29",
+    "record_hash": "cf44e2e99dae4e897737b5032a5d9ee18c697c9d9a40d55e4f71364579eb8b8b"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "sensors",
+    "outcome": "pass",
+    "required": [],
+    "scene": 0,
+    "needs_sensor": [],
+    "prev_hash": "cf44e2e99dae4e897737b5032a5d9ee18c697c9d9a40d55e4f71364579eb8b8b",
+    "record_hash": "2c0cb16d19ddfd12b32048a34a508e716f8b962f123c95bb81a257f3d12b2af1"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "bands",
+    "outcome": "pass",
+    "required": [],
+    "scene": 0,
+    "needs_sensor": [],
+    "prev_hash": "2c0cb16d19ddfd12b32048a34a508e716f8b962f123c95bb81a257f3d12b2af1",
+    "record_hash": "1cf2345c86b8e8832e3d301e5db29e305d0081be2d0c6381db04b12095e2590e"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "ood_threshold",
+    "outcome": "used",
+    "threshold": 2.0,
+    "provenance": "PROVISIONAL",
+    "needs_sensor": [],
+    "prev_hash": "1cf2345c86b8e8832e3d301e5db29e305d0081be2d0c6381db04b12095e2590e",
+    "record_hash": "8b07c787c77fcd17174228b2819db0fbc66efc707041661e26a489b75f4f4786"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "ood",
+    "outcome": "unknown",
+    "band": "red",
+    "scene": 0,
+    "warning": "ood_unknown",
+    "needs_sensor": [],
+    "prev_hash": "8b07c787c77fcd17174228b2819db0fbc66efc707041661e26a489b75f4f4786",
+    "record_hash": "957531223d3b3a9a15bba9a81a60e4d9c07174c55e38e724ca16da8440c99c7f"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "ood",
+    "outcome": "unknown",
+    "band": "green",
+    "scene": 0,
+    "warning": "ood_unknown",
+    "needs_sensor": [],
+    "prev_hash": "957531223d3b3a9a15bba9a81a60e4d9c07174c55e38e724ca16da8440c99c7f",
+    "record_hash": "d46b507dc76e3df844c9fbace3639e586467b932800fc584b92aee68e0b6fc8b"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "ood",
+    "outcome": "unknown",
+    "band": "blue",
+    "scene": 0,
+    "warning": "ood_unknown",
+    "needs_sensor": [],
+    "prev_hash": "d46b507dc76e3df844c9fbace3639e586467b932800fc584b92aee68e0b6fc8b",
+    "record_hash": "83f0e4edd424ac6a7bc6daa1a0c35b717162d15ea7fac2525e81845dba1c6d60"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "gate",
+    "rule": "gate",
+    "outcome": "pass",
+    "clean": false,
+    "needs_sensor": [],
+    "prev_hash": "83f0e4edd424ac6a7bc6daa1a0c35b717162d15ea7fac2525e81845dba1c6d60",
+    "record_hash": "87c5bf57724eb63143afe92fc602178c7750563711578ad4d8804a9d08852d1d"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "execution",
+    "tool": "qwen2.5vl-3b",
+    "mode": "RGB_HR",
+    "outcome": "start",
+    "prev_hash": "87c5bf57724eb63143afe92fc602178c7750563711578ad4d8804a9d08852d1d",
+    "record_hash": "8a6cd80c84003f5ef0df2212d5c25e375c4e3ff4bf866df43d53dd472cddf641"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "answer",
+    "rule": "calibration",
+    "outcome": "unvalidated_tool",
+    "confidence": null,
+    "tool": "qwen2.5vl-3b",
+    "tool_version": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "checkpoint_sha": null,
+    "map_sha256": null,
+    "prev_hash": "8a6cd80c84003f5ef0df2212d5c25e375c4e3ff4bf866df43d53dd472cddf641",
+    "record_hash": "62469493854b391e074ad8aa9371644608cce031a216ad59dc1672d07f4a70a3"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "answer",
+    "rule": "status",
+    "status": "low_confidence",
+    "tool_status": "experimental_unvalidated",
+    "gate_clean": false,
+    "prev_hash": "62469493854b391e074ad8aa9371644608cce031a216ad59dc1672d07f4a70a3",
+    "record_hash": "4d13f13fe6058825c33a63e34907fcd9d1d361da4962f8c0ddb5f9b6e4134028"
+   },
+   {
+    "trace_id": "c7b2bce1ad9440e597aaf960e8292274",
+    "phase": "execution",
+    "outcome": "domain",
+    "tool": "qwen2.5vl-3b",
+    "type": "vqa",
+    "domain": "outside tested domain, unverified",
+    "model_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "reason": "base model; gated VQA model (B13) not loaded in this profile",
+    "prev_hash": "4d13f13fe6058825c33a63e34907fcd9d1d361da4962f8c0ddb5f9b6e4134028",
+    "record_hash": "fbeb322487f6e0bb38dab99c802d9178cf0dd2f8967c13563902ad70fc5e9331"
+   }
+  ],
+  "verified": true,
+  "message": "Chain verified (13661 records)",
+  "chain_scope": "entire persisted chain"
+ }
+}

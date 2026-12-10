@@ -1,0 +1,355 @@
+{
+ "_derived": "derived, synthetic outputs: the model's outputs on 07272 (a DIOR test-split image) are replaced with obviously synthetic values",
+ "_redacted": "raw_score_uncalibrated removed (DIOR test-split image)",
+ "_derived_from": "checks_not_run.json with the cloud_unknown and ood_unknown warnings removed; answered is not reachable live in the finale profile",
+ "answer": {
+  "status": "answered",
+  "text": "123 (ship).",
+  "confidence": null,
+  "refusal_reason": null,
+  "sensors_used": [
+   "RGB_HR"
+  ],
+  "primary": {
+   "tool": "qwen-counting-v2",
+   "tool_version": "Qwen2.5-VL-3B-Instruct@66285546d2b821cf421d4f5eb2576359d3770cd3+counting-v2@d43e6bab402bb521385b5318308a8f507988f858ce7d2e96829360ce3681a579",
+   "checkpoint_sha": "d43e6bab402bb521385b5318308a8f507988f858ce7d2e96829360ce3681a579",
+   "value": {
+    "answer": "123 (ship)",
+    "count": 123
+   },
+   "raw_confidence": null,
+   "evidence": [
+    {
+     "kind": "text",
+     "uri": null,
+     "summary": {
+      "type": "counting",
+      "category": "ship",
+      "adapter_sha256": "d43e6bab402bb521385b5318308a8f507988f858ce7d2e96829360ce3681a579",
+      "domain": "validated domain",
+      "validation_scope": "DIOR test",
+      "outcome": "counted",
+      "abstention": {
+       "outcome": "answered",
+       "reason": null,
+       "gate": "CONFIDENCE-COUNT-V1",
+       "gate_commit": "65e6644",
+       "selection_commit": "df13c3c",
+       "selection_sha256": "4458382fbc2c31660e5a3f3f9bb78256fd3d6673d815802f68c3d06e6ae1fa67"
+      }
+     },
+     "needs_sensor": []
+    }
+   ],
+   "latency_ms": 1492
+  },
+  "verification": {},
+  "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+  "evidence": [
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "answerability",
+     "outcome": "pass"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "second_date",
+     "outcome": "not_applicable"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud_threshold",
+     "outcome": "used",
+     "scene": 0,
+     "threshold": 50.0,
+     "observed": null,
+     "provenance": "PROVISIONAL"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud",
+     "outcome": "pass"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "sensors",
+     "outcome": "pass",
+     "required": [],
+     "scene": 0
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "bands",
+     "outcome": "pass",
+     "required": [],
+     "scene": 0
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "tool_available",
+     "outcome": "pass",
+     "tool": "qwen-counting-v2",
+     "status": "validated"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood_threshold",
+     "outcome": "used",
+     "threshold": 2.0,
+     "provenance": "PROVISIONAL"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "gate",
+     "outcome": "pass",
+     "clean": true
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "type": "counting",
+     "category": "ship",
+     "adapter_sha256": "d43e6bab402bb521385b5318308a8f507988f858ce7d2e96829360ce3681a579",
+     "domain": "validated domain",
+     "validation_scope": "DIOR test",
+     "outcome": "counted",
+     "abstention": {
+      "outcome": "answered",
+      "reason": null,
+      "gate": "CONFIDENCE-COUNT-V1",
+      "gate_commit": "65e6644",
+      "selection_commit": "df13c3c",
+      "selection_sha256": "4458382fbc2c31660e5a3f3f9bb78256fd3d6673d815802f68c3d06e6ae1fa67"
+     }
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "tool_status": "validated",
+     "label": "validated"
+    },
+    "needs_sensor": []
+   }
+  ]
+ },
+ "trace": {
+  "events": [
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "config",
+    "thresholds_sha256": "75fffda008ca4199f1b91accb3ed9fbc985582308bfaf423e6915e1020ab274e",
+    "thresholds": {
+     "cloud_pct": 50.0,
+     "nodata_pct": 50.0,
+     "ood_std": 2.0,
+     "india_bounds": [
+      68.0,
+      6.0,
+      98.0,
+      38.0
+     ]
+    },
+    "timeout_s": 60.0,
+    "source": "demo-check",
+    "prev_hash": "571d69f84962ac2033c8ec26519f421d07ecaaff22359908581384888c659a29",
+    "record_hash": "6734673b043d8f7f7aad07d3148c0b972a7f4240d587ed4e0f4a1a3faf9f0a1e"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "scene",
+    "scene_id": "019f494d13025167888a0466d164dffd40dfd7334bc95e9dfc15bc39566781b7",
+    "source": "uploaded image (declared optical aerial/satellite)",
+    "prev_hash": "6734673b043d8f7f7aad07d3148c0b972a7f4240d587ed4e0f4a1a3faf9f0a1e",
+    "record_hash": "4ea34354827f9ee7cb7032333352f911d8421bdbefffaf69e34adb3923dd2cea"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "route",
+    "intent": "count",
+    "reason": "Single-image object count",
+    "prev_hash": "4ea34354827f9ee7cb7032333352f911d8421bdbefffaf69e34adb3923dd2cea",
+    "record_hash": "c00bdd0a69ef72b2ee37d38e0b922b3cee417cbd024cc66fcf24b30f44e631d5"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "route",
+    "rank": 1,
+    "tool": "qwen-counting-v2",
+    "reason": "Single-image object count",
+    "prev_hash": "c00bdd0a69ef72b2ee37d38e0b922b3cee417cbd024cc66fcf24b30f44e631d5",
+    "record_hash": "182d87c835d4f71efda802cd2f052f7e51227ad521b49cd9e0d811448e6afa93"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "gate",
+    "rule": "answerability",
+    "outcome": "pass",
+    "needs_sensor": [],
+    "prev_hash": "182d87c835d4f71efda802cd2f052f7e51227ad521b49cd9e0d811448e6afa93",
+    "record_hash": "55d18b5fc885f6c06363da5d9d64bc94edf7d30c3d1f76efdfbeae7d2193dd67"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "gate",
+    "rule": "second_date",
+    "outcome": "not_applicable",
+    "needs_sensor": [],
+    "prev_hash": "55d18b5fc885f6c06363da5d9d64bc94edf7d30c3d1f76efdfbeae7d2193dd67",
+    "record_hash": "9edfcf88939766fc1afd3d79f6b992951cd3ea2e82d35160e096964ee8d5ff0c"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "gate",
+    "rule": "cloud_threshold",
+    "outcome": "used",
+    "scene": 0,
+    "threshold": 50.0,
+    "observed": null,
+    "provenance": "PROVISIONAL",
+    "needs_sensor": [],
+    "prev_hash": "9edfcf88939766fc1afd3d79f6b992951cd3ea2e82d35160e096964ee8d5ff0c",
+    "record_hash": "0b80644061cb4cd21324f6b987f7eb1193a644071645bb70b47567d23da6148f"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "gate",
+    "rule": "cloud",
+    "outcome": "pass",
+    "needs_sensor": [],
+    "prev_hash": "9d2fdf8b2e1c79638fd9c767d3c4610a0909f75cf1f5e0d2df366182de87a2cb",
+    "record_hash": "42ca13c199b5e28b6308978516ea19ad3794721e4b4f744e80187e15c8a5043d"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "gate",
+    "rule": "sensors",
+    "outcome": "pass",
+    "required": [],
+    "scene": 0,
+    "needs_sensor": [],
+    "prev_hash": "42ca13c199b5e28b6308978516ea19ad3794721e4b4f744e80187e15c8a5043d",
+    "record_hash": "b94f45267e3bb6ca9758b314568ab24a54cec3118e8d3b36da6430902d8d8355"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "gate",
+    "rule": "bands",
+    "outcome": "pass",
+    "required": [],
+    "scene": 0,
+    "needs_sensor": [],
+    "prev_hash": "b94f45267e3bb6ca9758b314568ab24a54cec3118e8d3b36da6430902d8d8355",
+    "record_hash": "93349af4a62396784cef7161cd5a4c221167fc339824f9155fcdced38f1e4cd1"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "gate",
+    "rule": "tool_available",
+    "outcome": "pass",
+    "tool": "qwen-counting-v2",
+    "status": "validated",
+    "needs_sensor": [],
+    "prev_hash": "93349af4a62396784cef7161cd5a4c221167fc339824f9155fcdced38f1e4cd1",
+    "record_hash": "0fa1ad4c7162c1ad2b08105174153fe0b38c1b407f6a5d7a89f423c2edbeaf99"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "gate",
+    "rule": "ood_threshold",
+    "outcome": "used",
+    "threshold": 2.0,
+    "provenance": "PROVISIONAL",
+    "needs_sensor": [],
+    "prev_hash": "0fa1ad4c7162c1ad2b08105174153fe0b38c1b407f6a5d7a89f423c2edbeaf99",
+    "record_hash": "4b3db2290faf45779e481cba01d1e46f9c6446a03720c6244d732cfc6bfa1b44"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "gate",
+    "rule": "gate",
+    "outcome": "pass",
+    "clean": true,
+    "needs_sensor": [],
+    "prev_hash": "5a52b776444a817ef9683548d0a4c3f7df95e9e15812ea7760322cd6f3078ba3",
+    "record_hash": "7f7081d0111717b8aa2ebd5d5b2f522d49b3603bd44f9107307723eef08aee30"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "execution",
+    "tool": "qwen-counting-v2",
+    "mode": "RGB_HR",
+    "outcome": "start",
+    "prev_hash": "7f7081d0111717b8aa2ebd5d5b2f522d49b3603bd44f9107307723eef08aee30",
+    "record_hash": "a8b51582c5bcc678883c3576522a036ecbe50ce9b754e1e189f2a2d0ad22f0ab"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "answer",
+    "rule": "calibration",
+    "outcome": "gate_warnings",
+    "confidence": null,
+    "tool": "qwen-counting-v2",
+    "tool_version": "Qwen2.5-VL-3B-Instruct@66285546d2b821cf421d4f5eb2576359d3770cd3+counting-v2@d43e6bab402bb521385b5318308a8f507988f858ce7d2e96829360ce3681a579",
+    "checkpoint_sha": "d43e6bab402bb521385b5318308a8f507988f858ce7d2e96829360ce3681a579",
+    "map_sha256": null,
+    "abstention_gate_commit": "65e6644",
+    "prev_hash": "a8b51582c5bcc678883c3576522a036ecbe50ce9b754e1e189f2a2d0ad22f0ab",
+    "record_hash": "726a0c913b97fcccaf6a0e72aca793a8785429a1c800399b39f59fad12fb666f"
+   },
+   {
+    "trace_id": "1b146cf5527542bcb292bd7c7a71d008",
+    "phase": "answer",
+    "rule": "status",
+    "status": "answered",
+    "tool_status": "validated",
+    "gate_clean": true,
+    "prev_hash": "726a0c913b97fcccaf6a0e72aca793a8785429a1c800399b39f59fad12fb666f",
+    "record_hash": "435396ffe5e6b0c0c0372ecc8e3629375f9bed56634fc43ab2e12a4a96b89811"
+   }
+  ],
+  "verified": true,
+  "message": "Chain verified (13620 records)",
+  "chain_scope": "entire persisted chain"
+ }
+}

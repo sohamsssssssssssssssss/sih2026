@@ -1,0 +1,423 @@
+{
+ "answer": {
+  "status": "abstained_low_confidence",
+  "text": "Low confidence: count not given.",
+  "confidence": null,
+  "refusal_reason": null,
+  "sensors_used": [],
+  "primary": null,
+  "verification": {},
+  "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+  "evidence": [
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "answerability",
+     "outcome": "pass"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "second_date",
+     "outcome": "not_applicable"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud_threshold",
+     "outcome": "used",
+     "scene": 0,
+     "threshold": 50.0,
+     "observed": null,
+     "provenance": "PROVISIONAL"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud",
+     "outcome": "unknown",
+     "scene": 0,
+     "warning": "cloud_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud",
+     "outcome": "pass"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "sensors",
+     "outcome": "pass",
+     "required": [],
+     "scene": 0
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "bands",
+     "outcome": "pass",
+     "required": [],
+     "scene": 0
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "tool_available",
+     "outcome": "pass",
+     "tool": "qwen-counting-v2",
+     "status": "validated"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood_threshold",
+     "outcome": "used",
+     "threshold": 2.0,
+     "provenance": "PROVISIONAL"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood",
+     "outcome": "unknown",
+     "band": "red",
+     "scene": 0,
+     "warning": "ood_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood",
+     "outcome": "unknown",
+     "band": "green",
+     "scene": 0,
+     "warning": "ood_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood",
+     "outcome": "unknown",
+     "band": "blue",
+     "scene": 0,
+     "warning": "ood_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "gate",
+     "outcome": "pass",
+     "clean": false
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "type": "counting",
+     "category": "vehicle",
+     "adapter_sha256": "d43e6bab402bb521385b5318308a8f507988f858ce7d2e96829360ce3681a579",
+     "domain": "validated domain",
+     "validation_scope": "DIOR test",
+     "outcome": "abstained",
+     "abstention": {
+      "outcome": "abstained",
+      "reason": "below_threshold",
+      "raw_score_uncalibrated": 0.6609315707549859,
+      "gate": "CONFIDENCE-COUNT-V1",
+      "gate_commit": "65e6644",
+      "selection_commit": "df13c3c",
+      "selection_sha256": "4458382fbc2c31660e5a3f3f9bb78256fd3d6673d815802f68c3d06e6ae1fa67"
+     }
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "policy": "adapter",
+     "detail": "Low confidence: count not given.",
+     "outcome": "abstained"
+    },
+    "needs_sensor": []
+   }
+  ]
+ },
+ "trace": {
+  "events": [
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "config",
+    "thresholds_sha256": "75fffda008ca4199f1b91accb3ed9fbc985582308bfaf423e6915e1020ab274e",
+    "thresholds": {
+     "cloud_pct": 50.0,
+     "nodata_pct": 50.0,
+     "ood_std": 2.0,
+     "india_bounds": [
+      68.0,
+      6.0,
+      98.0,
+      38.0
+     ]
+    },
+    "timeout_s": 60.0,
+    "source": "demo-check",
+    "prev_hash": "fbeb322487f6e0bb38dab99c802d9178cf0dd2f8967c13563902ad70fc5e9331",
+    "record_hash": "fe06ec8db1d99f77d4e5d31a6229c4d5202f3b97de90b577b8845aeb52bfdadd"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "scene",
+    "scene_id": "7a35e3d67f8cfe841bf616652c475a3daac77e96ba11c655659d8be44f46ddd7",
+    "source": "uploaded image (declared optical aerial/satellite)",
+    "prev_hash": "fe06ec8db1d99f77d4e5d31a6229c4d5202f3b97de90b577b8845aeb52bfdadd",
+    "record_hash": "6f5c0cccaa08d0182c121b7b881c1f0ed5f031a7376e95e39c7f245fe639bb75"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "route",
+    "intent": "count",
+    "reason": "Single-image object count",
+    "prev_hash": "6f5c0cccaa08d0182c121b7b881c1f0ed5f031a7376e95e39c7f245fe639bb75",
+    "record_hash": "2ec1635292c6c4a7baa3cb28385a96b872292fdb01ca151195537ed4d75407b9"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "route",
+    "rank": 1,
+    "tool": "qwen-counting-v2",
+    "reason": "Single-image object count",
+    "prev_hash": "2ec1635292c6c4a7baa3cb28385a96b872292fdb01ca151195537ed4d75407b9",
+    "record_hash": "7b094ceaa65105ec6730fc639bc0b96af5ceef91de687936efa65f19af2c1c6e"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "answerability",
+    "outcome": "pass",
+    "needs_sensor": [],
+    "prev_hash": "7b094ceaa65105ec6730fc639bc0b96af5ceef91de687936efa65f19af2c1c6e",
+    "record_hash": "e725d21df19b62692dc110b8016feda432a35f660d4a3d1b33e9a52a02dd191d"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "second_date",
+    "outcome": "not_applicable",
+    "needs_sensor": [],
+    "prev_hash": "e725d21df19b62692dc110b8016feda432a35f660d4a3d1b33e9a52a02dd191d",
+    "record_hash": "63520ebc7cd4087e19caedd362f6caed3196793205b631bfc5f3d807a9b1b413"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "cloud_threshold",
+    "outcome": "used",
+    "scene": 0,
+    "threshold": 50.0,
+    "observed": null,
+    "provenance": "PROVISIONAL",
+    "needs_sensor": [],
+    "prev_hash": "63520ebc7cd4087e19caedd362f6caed3196793205b631bfc5f3d807a9b1b413",
+    "record_hash": "6f0a3bdb53c3c19664e613ff0f087f70876f06ceab08448e99afea8d5bfc3dd6"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "cloud",
+    "outcome": "unknown",
+    "scene": 0,
+    "warning": "cloud_unknown",
+    "needs_sensor": [],
+    "prev_hash": "6f0a3bdb53c3c19664e613ff0f087f70876f06ceab08448e99afea8d5bfc3dd6",
+    "record_hash": "21765a146a6f84277944c6a0b137fa8d1402f12b723303d5e7d8ba4426f3d4f1"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "cloud",
+    "outcome": "pass",
+    "needs_sensor": [],
+    "prev_hash": "21765a146a6f84277944c6a0b137fa8d1402f12b723303d5e7d8ba4426f3d4f1",
+    "record_hash": "434149650cede00fe47e114e5da00083b9c24fd4ca6aba0f0bdf71e84320b6fc"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "sensors",
+    "outcome": "pass",
+    "required": [],
+    "scene": 0,
+    "needs_sensor": [],
+    "prev_hash": "434149650cede00fe47e114e5da00083b9c24fd4ca6aba0f0bdf71e84320b6fc",
+    "record_hash": "a886da4b997c459c76569460db112ba394e87f2d33f90183719b8e446e2210dc"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "bands",
+    "outcome": "pass",
+    "required": [],
+    "scene": 0,
+    "needs_sensor": [],
+    "prev_hash": "a886da4b997c459c76569460db112ba394e87f2d33f90183719b8e446e2210dc",
+    "record_hash": "34cd4c26a8e834639ac6da6d828b63b40581905053c464e769ad7adbd888e0fa"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "tool_available",
+    "outcome": "pass",
+    "tool": "qwen-counting-v2",
+    "status": "validated",
+    "needs_sensor": [],
+    "prev_hash": "34cd4c26a8e834639ac6da6d828b63b40581905053c464e769ad7adbd888e0fa",
+    "record_hash": "66d203e4cc47622a31ee2c2ecb841632c85f3f68b79c6dac62b906d6c20dfa5e"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "ood_threshold",
+    "outcome": "used",
+    "threshold": 2.0,
+    "provenance": "PROVISIONAL",
+    "needs_sensor": [],
+    "prev_hash": "66d203e4cc47622a31ee2c2ecb841632c85f3f68b79c6dac62b906d6c20dfa5e",
+    "record_hash": "9943d568d14f8b9b8df1c9eddd423aaf6d4e36fa6616891c92999714e576432f"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "ood",
+    "outcome": "unknown",
+    "band": "red",
+    "scene": 0,
+    "warning": "ood_unknown",
+    "needs_sensor": [],
+    "prev_hash": "9943d568d14f8b9b8df1c9eddd423aaf6d4e36fa6616891c92999714e576432f",
+    "record_hash": "3b90e823f3001633cdb6cd142107d562ae5dc0ad6906d044fe6e1d281a18253c"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "ood",
+    "outcome": "unknown",
+    "band": "green",
+    "scene": 0,
+    "warning": "ood_unknown",
+    "needs_sensor": [],
+    "prev_hash": "3b90e823f3001633cdb6cd142107d562ae5dc0ad6906d044fe6e1d281a18253c",
+    "record_hash": "d67f0abc87ce87c95b48190dd7e2a3b5cf481f8291bf29d9aff8ca5c790fb538"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "ood",
+    "outcome": "unknown",
+    "band": "blue",
+    "scene": 0,
+    "warning": "ood_unknown",
+    "needs_sensor": [],
+    "prev_hash": "d67f0abc87ce87c95b48190dd7e2a3b5cf481f8291bf29d9aff8ca5c790fb538",
+    "record_hash": "d2093280adc1c7031c4675cfd619920608ccabce7677c008810d079aea24a54b"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "gate",
+    "rule": "gate",
+    "outcome": "pass",
+    "clean": false,
+    "needs_sensor": [],
+    "prev_hash": "d2093280adc1c7031c4675cfd619920608ccabce7677c008810d079aea24a54b",
+    "record_hash": "e32919631246bbf8cf98d9fd0494d1cde2fe87e872b2c4c56c914b11ddfa69b4"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "execution",
+    "tool": "qwen-counting-v2",
+    "mode": "RGB_HR",
+    "outcome": "start",
+    "prev_hash": "e32919631246bbf8cf98d9fd0494d1cde2fe87e872b2c4c56c914b11ddfa69b4",
+    "record_hash": "a037fd13d983dabf8a8f78f5b74b9ce40a7cc700ba0ba16b47f074d328e93012"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "execution",
+    "tool": "qwen-counting-v2",
+    "policy": "adapter",
+    "detail": "Low confidence: count not given.",
+    "outcome": "abstained",
+    "reason": "below_threshold",
+    "raw_score_uncalibrated": 0.6609315707549859,
+    "gate": "CONFIDENCE-COUNT-V1",
+    "gate_commit": "65e6644",
+    "selection_commit": "df13c3c",
+    "selection_sha256": "4458382fbc2c31660e5a3f3f9bb78256fd3d6673d815802f68c3d06e6ae1fa67",
+    "checkpoint_sha": "d43e6bab402bb521385b5318308a8f507988f858ce7d2e96829360ce3681a579",
+    "prev_hash": "a037fd13d983dabf8a8f78f5b74b9ce40a7cc700ba0ba16b47f074d328e93012",
+    "record_hash": "c13c6b9d8d6e8b1c4f07ae2de64ac311bd283dbdb00905a667f83e89c33e8e44"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "answer",
+    "rule": "status",
+    "status": "abstained_low_confidence",
+    "reason": "below_threshold",
+    "prev_hash": "c13c6b9d8d6e8b1c4f07ae2de64ac311bd283dbdb00905a667f83e89c33e8e44",
+    "record_hash": "eeda243dda485bea89b045fabd8eba447645e9b6f0a45a30900a93b93451a4ea"
+   },
+   {
+    "trace_id": "95b053d2731f4cd0b897158804fcb59c",
+    "phase": "answer",
+    "rule": "calibration",
+    "outcome": "not_applicable",
+    "prev_hash": "eeda243dda485bea89b045fabd8eba447645e9b6f0a45a30900a93b93451a4ea",
+    "record_hash": "f9e2ecba3ab996b5e9f5fc96f02071430584f907ed0f190570dfb8ee06ccabf7"
+   }
+  ],
+  "verified": true,
+  "message": "Chain verified (13682 records)",
+  "chain_scope": "entire persisted chain"
+ }
+}

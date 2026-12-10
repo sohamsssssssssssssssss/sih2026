@@ -1,0 +1,465 @@
+{
+ "_derived": "derived, synthetic outputs: the model's outputs on 07272 (a DIOR test-split image) are replaced with obviously synthetic values",
+ "answer": {
+  "status": "low_confidence",
+  "text": "Located the requested object. Cloud cover not checked (no cloud metadata).",
+  "confidence": null,
+  "refusal_reason": null,
+  "sensors_used": [
+   "RGB_HR"
+  ],
+  "primary": {
+   "tool": "qwen-grounding-v1",
+   "tool_version": "grounding-v1@59ef1a9264e819a2e882e76163ae4d0cc63190f3aa3ed59ed6f0469c735d27d8",
+   "checkpoint_sha": "59ef1a9264e819a2e882e76163ae4d0cc63190f3aa3ed59ed6f0469c735d27d8",
+   "value": {
+    "answer": "Located the requested object."
+   },
+   "raw_confidence": null,
+   "evidence": [
+    {
+     "kind": "text",
+     "uri": null,
+     "summary": {
+      "type": "grounding",
+      "domain": "outside tested domain, unverified",
+      "adapter_sha256": "59ef1a9264e819a2e882e76163ae4d0cc63190f3aa3ed59ed6f0469c735d27d8",
+      "outcome": "located"
+     },
+     "needs_sensor": []
+    },
+    {
+     "kind": "boxes",
+     "uri": null,
+     "summary": {
+      "boxes": [
+       {
+        "type": "bounding_box",
+        "label": "a yellow ship",
+        "coordinates": [
+         0.1,
+         0.2,
+         0.3,
+         0.4
+        ],
+        "coordinate_space": "normalized_xyxy"
+       }
+      ]
+     },
+     "needs_sensor": []
+    }
+   ],
+   "latency_ms": 2556
+  },
+  "verification": {},
+  "trace_id": "d6faadfba5204d1393637601389372fc",
+  "evidence": [
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "answerability",
+     "outcome": "pass"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "second_date",
+     "outcome": "not_applicable"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud_threshold",
+     "outcome": "used",
+     "scene": 0,
+     "threshold": 50.0,
+     "observed": null,
+     "provenance": "PROVISIONAL"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud",
+     "outcome": "unknown",
+     "scene": 0,
+     "warning": "cloud_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud",
+     "outcome": "pass"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "sensors",
+     "outcome": "pass",
+     "required": [],
+     "scene": 0
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "bands",
+     "outcome": "pass",
+     "required": [],
+     "scene": 0
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "tool_available",
+     "outcome": "pass",
+     "tool": "qwen-grounding-v1",
+     "status": "validated"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood_threshold",
+     "outcome": "used",
+     "threshold": 2.0,
+     "provenance": "PROVISIONAL"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood",
+     "outcome": "unknown",
+     "band": "red",
+     "scene": 0,
+     "warning": "ood_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood",
+     "outcome": "unknown",
+     "band": "green",
+     "scene": 0,
+     "warning": "ood_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "ood",
+     "outcome": "unknown",
+     "band": "blue",
+     "scene": 0,
+     "warning": "ood_unknown"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "gate",
+     "outcome": "pass",
+     "clean": false
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "type": "grounding",
+     "domain": "outside tested domain, unverified",
+     "adapter_sha256": "59ef1a9264e819a2e882e76163ae4d0cc63190f3aa3ed59ed6f0469c735d27d8",
+     "outcome": "located"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "boxes",
+    "uri": null,
+    "summary": {
+     "boxes": [
+      {
+       "type": "bounding_box",
+       "label": "a yellow ship",
+       "coordinates": [
+        0.1,
+        0.2,
+        0.3,
+        0.4
+       ],
+       "coordinate_space": "normalized_xyxy"
+      }
+     ]
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "tool_status": "validated",
+     "label": "validated"
+    },
+    "needs_sensor": []
+   }
+  ]
+ },
+ "trace": {
+  "events": [
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "config",
+    "thresholds_sha256": "75fffda008ca4199f1b91accb3ed9fbc985582308bfaf423e6915e1020ab274e",
+    "thresholds": {
+     "cloud_pct": 50.0,
+     "nodata_pct": 50.0,
+     "ood_std": 2.0,
+     "india_bounds": [
+      68.0,
+      6.0,
+      98.0,
+      38.0
+     ]
+    },
+    "timeout_s": 60.0,
+    "source": "demo-check",
+    "prev_hash": "435396ffe5e6b0c0c0372ecc8e3629375f9bed56634fc43ab2e12a4a96b89811",
+    "record_hash": "e5d0b868f3bcc07e7176bc39e7bb2a40038c201782df1067afd3f81dd63b6b3c"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "scene",
+    "scene_id": "019f494d13025167888a0466d164dffd40dfd7334bc95e9dfc15bc39566781b7",
+    "source": "uploaded image (declared optical aerial/satellite)",
+    "prev_hash": "e5d0b868f3bcc07e7176bc39e7bb2a40038c201782df1067afd3f81dd63b6b3c",
+    "record_hash": "2a775999c7be29d286f1253c445bef137f10fd528282f36436469720bf64c77e"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "route",
+    "intent": "grounding",
+    "reason": "Deterministic grounding pattern",
+    "prev_hash": "2a775999c7be29d286f1253c445bef137f10fd528282f36436469720bf64c77e",
+    "record_hash": "e25e572bc1ba1529a1b918746ca65c989db358f97e46197b9b84e9fe0cca4627"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "route",
+    "rank": 1,
+    "tool": "qwen-grounding-v1",
+    "reason": "Deterministic grounding pattern",
+    "prev_hash": "e25e572bc1ba1529a1b918746ca65c989db358f97e46197b9b84e9fe0cca4627",
+    "record_hash": "6924510c5bea3ee50bf5b9f85c0bd94c85b6da3df99b19dc74d47f8d3d4cafde"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "answerability",
+    "outcome": "pass",
+    "needs_sensor": [],
+    "prev_hash": "6924510c5bea3ee50bf5b9f85c0bd94c85b6da3df99b19dc74d47f8d3d4cafde",
+    "record_hash": "e6547a0a40e3595702d0a39172f0b03c8b3999b3ef71c238976f53a2b0dd9dd9"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "second_date",
+    "outcome": "not_applicable",
+    "needs_sensor": [],
+    "prev_hash": "e6547a0a40e3595702d0a39172f0b03c8b3999b3ef71c238976f53a2b0dd9dd9",
+    "record_hash": "61ae076dbb374153d5e3fa4849b5b5b1c82142efe9dcc8ddd5cfba8dec7799bb"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "cloud_threshold",
+    "outcome": "used",
+    "scene": 0,
+    "threshold": 50.0,
+    "observed": null,
+    "provenance": "PROVISIONAL",
+    "needs_sensor": [],
+    "prev_hash": "61ae076dbb374153d5e3fa4849b5b5b1c82142efe9dcc8ddd5cfba8dec7799bb",
+    "record_hash": "b74745535b265df96769b6ab35d481c83ac95ff812175e4ae0d922c81b653445"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "cloud",
+    "outcome": "unknown",
+    "scene": 0,
+    "warning": "cloud_unknown",
+    "needs_sensor": [],
+    "prev_hash": "b74745535b265df96769b6ab35d481c83ac95ff812175e4ae0d922c81b653445",
+    "record_hash": "a271fddd15e1019bd7af7db0ff4f47e0bdf315e1f7d2a62af5f2cfbe5f1b1b62"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "cloud",
+    "outcome": "pass",
+    "needs_sensor": [],
+    "prev_hash": "a271fddd15e1019bd7af7db0ff4f47e0bdf315e1f7d2a62af5f2cfbe5f1b1b62",
+    "record_hash": "c48b5c80e0d7405b95c88e3104c6c785bf302e83bd2298daba9e9a7684680ed8"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "sensors",
+    "outcome": "pass",
+    "required": [],
+    "scene": 0,
+    "needs_sensor": [],
+    "prev_hash": "c48b5c80e0d7405b95c88e3104c6c785bf302e83bd2298daba9e9a7684680ed8",
+    "record_hash": "69f3e4f9ab5f408a2ef7dd7859c123424a0294d2bb0631bbd96d8b558f795010"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "bands",
+    "outcome": "pass",
+    "required": [],
+    "scene": 0,
+    "needs_sensor": [],
+    "prev_hash": "69f3e4f9ab5f408a2ef7dd7859c123424a0294d2bb0631bbd96d8b558f795010",
+    "record_hash": "8fee5534d0dddf3afaaf0a6c27a944bb3a5b64a551fd1bff23d6a4d164d21df9"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "tool_available",
+    "outcome": "pass",
+    "tool": "qwen-grounding-v1",
+    "status": "validated",
+    "needs_sensor": [],
+    "prev_hash": "8fee5534d0dddf3afaaf0a6c27a944bb3a5b64a551fd1bff23d6a4d164d21df9",
+    "record_hash": "4a361ed495919679e0176af2009f6283604bd99a4ca9be06b48c462a4dd1f3d0"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "ood_threshold",
+    "outcome": "used",
+    "threshold": 2.0,
+    "provenance": "PROVISIONAL",
+    "needs_sensor": [],
+    "prev_hash": "4a361ed495919679e0176af2009f6283604bd99a4ca9be06b48c462a4dd1f3d0",
+    "record_hash": "7701a050210b38d6a21f9cd9f0e0f8c5a6bf01b5c2899daf74c25d9f75b960df"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "ood",
+    "outcome": "unknown",
+    "band": "red",
+    "scene": 0,
+    "warning": "ood_unknown",
+    "needs_sensor": [],
+    "prev_hash": "7701a050210b38d6a21f9cd9f0e0f8c5a6bf01b5c2899daf74c25d9f75b960df",
+    "record_hash": "a3cd725cd53de0e6a40da3076e9196a13c47e6a0d415c561bc4f597f592bfb36"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "ood",
+    "outcome": "unknown",
+    "band": "green",
+    "scene": 0,
+    "warning": "ood_unknown",
+    "needs_sensor": [],
+    "prev_hash": "a3cd725cd53de0e6a40da3076e9196a13c47e6a0d415c561bc4f597f592bfb36",
+    "record_hash": "a71d79686a4d394f594b79109c8e7b02e7aaa0ace5c64808ddb52c692400368c"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "ood",
+    "outcome": "unknown",
+    "band": "blue",
+    "scene": 0,
+    "warning": "ood_unknown",
+    "needs_sensor": [],
+    "prev_hash": "a71d79686a4d394f594b79109c8e7b02e7aaa0ace5c64808ddb52c692400368c",
+    "record_hash": "37ce8f084d3fbc8cdf71014098231c4f0dc67085372d628f4f1e5b5b9f6b90dd"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "gate",
+    "rule": "gate",
+    "outcome": "pass",
+    "clean": false,
+    "needs_sensor": [],
+    "prev_hash": "37ce8f084d3fbc8cdf71014098231c4f0dc67085372d628f4f1e5b5b9f6b90dd",
+    "record_hash": "7d102936c50a999db09e4542ffa84d376d2b330637f6e9d2cc85e56953fe1acf"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "execution",
+    "tool": "qwen-grounding-v1",
+    "mode": "RGB_HR",
+    "outcome": "start",
+    "prev_hash": "7d102936c50a999db09e4542ffa84d376d2b330637f6e9d2cc85e56953fe1acf",
+    "record_hash": "d97780aa5a20a3bd81dd2585081cb8e0cc2fabf44a5307ce30eb4d7dec9fa266"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "answer",
+    "rule": "calibration",
+    "outcome": "gate_warnings",
+    "confidence": null,
+    "tool": "qwen-grounding-v1",
+    "tool_version": "grounding-v1@59ef1a9264e819a2e882e76163ae4d0cc63190f3aa3ed59ed6f0469c735d27d8",
+    "checkpoint_sha": "59ef1a9264e819a2e882e76163ae4d0cc63190f3aa3ed59ed6f0469c735d27d8",
+    "map_sha256": null,
+    "prev_hash": "d97780aa5a20a3bd81dd2585081cb8e0cc2fabf44a5307ce30eb4d7dec9fa266",
+    "record_hash": "9ae52b3fa18cf1bc6b311ce0e6fc8b71c5614d64959f5692a7a2ebfab7bac965"
+   },
+   {
+    "trace_id": "d6faadfba5204d1393637601389372fc",
+    "phase": "answer",
+    "rule": "status",
+    "status": "low_confidence",
+    "tool_status": "validated",
+    "gate_clean": false,
+    "prev_hash": "9ae52b3fa18cf1bc6b311ce0e6fc8b71c5614d64959f5692a7a2ebfab7bac965",
+    "record_hash": "73ab1acb68f4d5fe1ed13ec67d768acf97d36ab543a772e863fe5e478b359775"
+   }
+  ],
+  "verified": true,
+  "message": "Chain verified (13640 records)",
+  "chain_scope": "entire persisted chain"
+ }
+}

@@ -1,0 +1,107 @@
+{
+ "answer": {
+  "status": "refused",
+  "text": "No answer: counting and grounding require optical imagery. SAR and multispectral inputs are unsupported.",
+  "confidence": null,
+  "refusal_reason": "not_answerable",
+  "sensors_used": [],
+  "primary": null,
+  "verification": {},
+  "trace_id": "cebf1702b8c1487c8ef15dbbfda07c1a",
+  "evidence": [
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "not_answerable",
+     "outcome": "refused",
+     "tool": "qwen-counting-v2",
+     "policy": "adapter",
+     "detail": "No answer: counting and grounding require optical imagery. SAR and multispectral inputs are unsupported."
+    },
+    "needs_sensor": []
+   }
+  ]
+ },
+ "trace": {
+  "events": [
+   {
+    "trace_id": "cebf1702b8c1487c8ef15dbbfda07c1a",
+    "phase": "config",
+    "thresholds_sha256": "75fffda008ca4199f1b91accb3ed9fbc985582308bfaf423e6915e1020ab274e",
+    "thresholds": {
+     "cloud_pct": 50.0,
+     "nodata_pct": 50.0,
+     "ood_std": 2.0,
+     "india_bounds": [
+      68.0,
+      6.0,
+      98.0,
+      38.0
+     ]
+    },
+    "timeout_s": 60.0,
+    "source": "demo-check",
+    "prev_hash": "60927f0376c9066c74d864b20eae8f43bdc8c4153373a7b635ce622c472f5ae4",
+    "record_hash": "e3560946796b95e53d2fbc0b82d933a8c731a1c316ada0388e0ec4b3be63af3a"
+   },
+   {
+    "trace_id": "cebf1702b8c1487c8ef15dbbfda07c1a",
+    "phase": "scene",
+    "scene_id": "2266fb9e2285896415ad3e3a9efe68f12136195a936c961c6a16c4dc03cbb3cc",
+    "source": "uploaded image",
+    "prev_hash": "e3560946796b95e53d2fbc0b82d933a8c731a1c316ada0388e0ec4b3be63af3a",
+    "record_hash": "b7c15c10ed59488cd5f3c80e0f004bc34bcd72b4351a1ed12475fac5ba4a7d8d"
+   },
+   {
+    "trace_id": "cebf1702b8c1487c8ef15dbbfda07c1a",
+    "phase": "route",
+    "intent": "count",
+    "reason": "Single-image object count",
+    "prev_hash": "b7c15c10ed59488cd5f3c80e0f004bc34bcd72b4351a1ed12475fac5ba4a7d8d",
+    "record_hash": "0ffb7e7fb869c365eecec1907eab2b0977a334e7765bcc392f88d53d1a615c42"
+   },
+   {
+    "trace_id": "cebf1702b8c1487c8ef15dbbfda07c1a",
+    "phase": "route",
+    "rank": 1,
+    "tool": "qwen-counting-v2",
+    "reason": "Single-image object count",
+    "prev_hash": "0ffb7e7fb869c365eecec1907eab2b0977a334e7765bcc392f88d53d1a615c42",
+    "record_hash": "2afc1087dc6d5c5fba299c0e3e3f466eaaedc29e1d5524d5784f01f713ce76d7"
+   },
+   {
+    "trace_id": "cebf1702b8c1487c8ef15dbbfda07c1a",
+    "phase": "gate",
+    "rule": "not_answerable",
+    "outcome": "refused",
+    "tool": "qwen-counting-v2",
+    "policy": "adapter",
+    "detail": "No answer: counting and grounding require optical imagery. SAR and multispectral inputs are unsupported.",
+    "needs_sensor": [],
+    "prev_hash": "2afc1087dc6d5c5fba299c0e3e3f466eaaedc29e1d5524d5784f01f713ce76d7",
+    "record_hash": "89c935c224ded59ffd8c65a651a93e9feb1c2d124293264fce8d11855eec91cf"
+   },
+   {
+    "trace_id": "cebf1702b8c1487c8ef15dbbfda07c1a",
+    "phase": "answer",
+    "rule": "status",
+    "status": "refused",
+    "refusal_reason": "not_answerable",
+    "prev_hash": "89c935c224ded59ffd8c65a651a93e9feb1c2d124293264fce8d11855eec91cf",
+    "record_hash": "85708b9578bb516dffce5795739f15756df9be3a4595a5bb3da8a9d5cdf25b6d"
+   },
+   {
+    "trace_id": "cebf1702b8c1487c8ef15dbbfda07c1a",
+    "phase": "answer",
+    "rule": "calibration",
+    "outcome": "not_applicable",
+    "prev_hash": "85708b9578bb516dffce5795739f15756df9be3a4595a5bb3da8a9d5cdf25b6d",
+    "record_hash": "a9a3f1bf5de727786d201c11b7ce86ff3944c5015e873ef7405b199e05c91228"
+   }
+  ],
+  "verified": true,
+  "message": "Chain verified (13702 records)",
+  "chain_scope": "entire persisted chain"
+ }
+}

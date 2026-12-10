@@ -1,0 +1,249 @@
+{
+ "answer": {
+  "status": "refused",
+  "text": "Cannot answer: cloud.",
+  "confidence": null,
+  "refusal_reason": "cloud",
+  "sensors_used": [],
+  "primary": null,
+  "verification": {},
+  "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+  "evidence": [
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "answerability",
+     "outcome": "pass"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "second_date",
+     "outcome": "not_applicable"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "region_threshold",
+     "outcome": "used",
+     "scene": 0,
+     "threshold": [
+      68.0,
+      6.0,
+      98.0,
+      38.0
+     ],
+     "provenance": "PROVISIONAL"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "region",
+     "outcome": "pass",
+     "scene": 0,
+     "warning": null
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "nodata_threshold",
+     "outcome": "used",
+     "scene": 0,
+     "threshold": 50.0,
+     "observed": 0.0,
+     "provenance": "PROVISIONAL"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud_threshold",
+     "outcome": "used",
+     "scene": 0,
+     "threshold": 50.0,
+     "observed": 99.980801,
+     "provenance": "PROVISIONAL"
+    },
+    "needs_sensor": []
+   },
+   {
+    "kind": "text",
+    "uri": null,
+    "summary": {
+     "rule": "cloud",
+     "outcome": "refused"
+    },
+    "needs_sensor": [
+     "S1"
+    ]
+   }
+  ]
+ },
+ "trace": {
+  "events": [
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "config",
+    "thresholds_sha256": "75fffda008ca4199f1b91accb3ed9fbc985582308bfaf423e6915e1020ab274e",
+    "thresholds": {
+     "cloud_pct": 50.0,
+     "nodata_pct": 50.0,
+     "ood_std": 2.0,
+     "india_bounds": [
+      68.0,
+      6.0,
+      98.0,
+      38.0
+     ]
+    },
+    "timeout_s": 60.0,
+    "source": "demo-check",
+    "prev_hash": "f9e2ecba3ab996b5e9f5fc96f02071430584f907ed0f190570dfb8ee06ccabf7",
+    "record_hash": "2e83c4e680000a9a06fee0533c1a3db9b53f170f48621c4d872432909c12e428"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "scene",
+    "scene_id": "cc41ab690aca4f86dab8084f8f9874f180dff13560409885ed3eab5bf398a7e7",
+    "source": "uploaded GeoTIFF; cloud metadata declared by uploader",
+    "prev_hash": "2e83c4e680000a9a06fee0533c1a3db9b53f170f48621c4d872432909c12e428",
+    "record_hash": "541b29c9302ce0db3320c5a78f8b41225fcee7f7045116634f76513e20abcd53"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "route",
+    "intent": "landcover",
+    "reason": "Deterministic landcover pattern",
+    "prev_hash": "541b29c9302ce0db3320c5a78f8b41225fcee7f7045116634f76513e20abcd53",
+    "record_hash": "ed2d8cea6a2b52013f32be3fe0ea51c081504bb95eca7f2d8d888fbeb7cbaac8"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "route",
+    "rank": 1,
+    "tool": "landcover",
+    "reason": "Deterministic landcover pattern",
+    "prev_hash": "ed2d8cea6a2b52013f32be3fe0ea51c081504bb95eca7f2d8d888fbeb7cbaac8",
+    "record_hash": "d5189274abdd8a579708cdcc6a024e04ecd30e4129a6215dafb66e869cd15887"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "gate",
+    "rule": "answerability",
+    "outcome": "pass",
+    "needs_sensor": [],
+    "prev_hash": "d5189274abdd8a579708cdcc6a024e04ecd30e4129a6215dafb66e869cd15887",
+    "record_hash": "d9ebbdace2718c33516606deaa774e362ea187876d7e8bcdf28ab232fb7275f7"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "gate",
+    "rule": "second_date",
+    "outcome": "not_applicable",
+    "needs_sensor": [],
+    "prev_hash": "d9ebbdace2718c33516606deaa774e362ea187876d7e8bcdf28ab232fb7275f7",
+    "record_hash": "c90997281e69adb50cb379f30c1de0e9a664ee0f882c88f290a7e7fc4174971d"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "gate",
+    "rule": "region_threshold",
+    "outcome": "used",
+    "scene": 0,
+    "threshold": [
+     68.0,
+     6.0,
+     98.0,
+     38.0
+    ],
+    "provenance": "PROVISIONAL",
+    "needs_sensor": [],
+    "prev_hash": "c90997281e69adb50cb379f30c1de0e9a664ee0f882c88f290a7e7fc4174971d",
+    "record_hash": "00c4482be26d12801387842f0c68dfaba585aff64ec3243dc957a9ef9a58e11a"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "gate",
+    "rule": "region",
+    "outcome": "pass",
+    "scene": 0,
+    "warning": null,
+    "needs_sensor": [],
+    "prev_hash": "00c4482be26d12801387842f0c68dfaba585aff64ec3243dc957a9ef9a58e11a",
+    "record_hash": "f0eab569e7187c7e9305c7f84d4ca6b1d2b2bad90f71fcd46f1c9c809841d516"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "gate",
+    "rule": "nodata_threshold",
+    "outcome": "used",
+    "scene": 0,
+    "threshold": 50.0,
+    "observed": 0.0,
+    "provenance": "PROVISIONAL",
+    "needs_sensor": [],
+    "prev_hash": "f0eab569e7187c7e9305c7f84d4ca6b1d2b2bad90f71fcd46f1c9c809841d516",
+    "record_hash": "83c9b0d1b6dbe1ca042e6a21057adedd6b566df88b0c612c118341f83a70b121"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "gate",
+    "rule": "cloud_threshold",
+    "outcome": "used",
+    "scene": 0,
+    "threshold": 50.0,
+    "observed": 99.980801,
+    "provenance": "PROVISIONAL",
+    "needs_sensor": [],
+    "prev_hash": "83c9b0d1b6dbe1ca042e6a21057adedd6b566df88b0c612c118341f83a70b121",
+    "record_hash": "75eeadddc8363635f2c7eb02e470e6a3517c735e4fd601108d632cc07a29912d"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "gate",
+    "rule": "cloud",
+    "outcome": "refused",
+    "needs_sensor": [
+     "S1"
+    ],
+    "prev_hash": "75eeadddc8363635f2c7eb02e470e6a3517c735e4fd601108d632cc07a29912d",
+    "record_hash": "fa9f5e98aa77952bef2e53d6d7ab7570afc2f872e9be70774adb69a8dfade6a3"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "answer",
+    "rule": "status",
+    "status": "refused",
+    "refusal_reason": "cloud",
+    "prev_hash": "fa9f5e98aa77952bef2e53d6d7ab7570afc2f872e9be70774adb69a8dfade6a3",
+    "record_hash": "cd0d0c71d0335b9915dd858c7401855b4d676b1c41429090363f66b082b70bf8"
+   },
+   {
+    "trace_id": "18c3bd89bd10488080df6ccd95addd4f",
+    "phase": "answer",
+    "rule": "calibration",
+    "outcome": "not_applicable",
+    "prev_hash": "cd0d0c71d0335b9915dd858c7401855b4d676b1c41429090363f66b082b70bf8",
+    "record_hash": "60927f0376c9066c74d864b20eae8f43bdc8c4153373a7b635ce622c472f5ae4"
+   }
+  ],
+  "verified": true,
+  "message": "Chain verified (13695 records)",
+  "chain_scope": "entire persisted chain"
+ }
+}

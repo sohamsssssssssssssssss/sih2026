@@ -191,7 +191,7 @@ export interface AskAnswer {
   text: string;
   confidence: number | null;
   refusal_reason: string | null;
-  primary: { tool: string; value: Record<string, unknown> } | null;
+  primary: { tool: string; tool_version?: string; value: Record<string, unknown> } | null;
   evidence: AskEvidence[];
   trace_id: string;
 }

@@ -5,6 +5,7 @@ import {
   API_URL, askScene, fetchAskScene, getAskCapabilities, getAskHealth, getAskPreview, getAskTrace, uploadAskScene,
   type AskAnswer, type AskSceneRef, type FreshSceneInput, type ScenePreview,
 } from "@/lib/api";
+import { TrustPanel } from "./TrustPanel";
 
 type Scene = { label: string; ref: AskSceneRef } | { label: string; fixture: string };
 type Example = { label: string; scene: string; question: string; second?: string };
@@ -210,6 +211,7 @@ function AskResult({ answer, trace, traceError, preview, fallback, previewError 
           ))}
         </dl>
       )}
+      <TrustPanel answer={answer} trace={trace} traceError={traceError} />
       <div className="mt-5 border-t border-border pt-3">
         {traceError ? <p role="alert" className="text-sm text-error">{traceError}</p> : !trace ? (
           <p className="text-sm">Loading trace…</p>
