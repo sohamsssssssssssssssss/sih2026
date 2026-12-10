@@ -5,7 +5,8 @@
 ## Finale morning
 
 1. Restart the Mac. Don't open Codex, Antigravity, Claude Desktop, Spotify, Docker/OrbStack, Ollama or other agent sessions. Keep only Terminal and one browser.
-2. In Terminal, check that ports 3000 and 8000 are free, then start the demo in the shared profile. The frontend was built once at the freeze with `make build-frontend`; the launcher serves that build and does not rebuild (a build just before the model loads costs memory). If it prints `WARNING: the frontend build is older than these sources`, stop and run `make build-frontend` first:
+2. In Terminal, with no servers running, run `cd ~/sih2026-integ && make archive-trace` once. It moves the trace (over 17,000 records by 11 Dec, all held in memory and re-verified on every request) to `data/runtime/trace/archive/`, writes its final record hash, record count and file SHA-256 next to it, and starts a new chain whose first record stores that hash and path. It refuses while the backend is running. `make verify-trace` checks the new chain and every archive it links back to; `/api/traces/verify` reports the linked archive.
+   Then check that ports 3000 and 8000 are free and start the demo in the shared profile. The frontend was built once at the freeze with `make build-frontend`; the launcher serves that build and does not rebuild (a build just before the model loads costs memory). If it prints `WARNING: the frontend build is older than these sources`, stop and run `make build-frontend` first:
 
    ```bash
    cd ~/sih2026-integ

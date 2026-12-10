@@ -79,6 +79,8 @@ class AnalyzeResponse(BaseModel):
 class TraceVerification(BaseModel):
     verified: bool
     message: str
+    # Set when this chain continues an archived one (make archive-trace): its path, final hash and record count.
+    linked_archive: dict[str, str | int] | None = None
 
 
 class CapabilityStatus(BaseModel):

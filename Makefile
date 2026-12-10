@@ -1,4 +1,4 @@
-.PHONY: api frontend test demo-check warmup build-frontend docker-cpu docker-gpu deploy-smoke docker-down
+.PHONY: api frontend test demo-check warmup build-frontend archive-trace verify-trace docker-cpu docker-gpu deploy-smoke docker-down
 
 api:
 	backend/.venv/bin/uvicorn backend.main:app --reload --port 8000
@@ -15,6 +15,14 @@ build-frontend:
 	@if lsof -nP -iTCP:3000 -sTCP:LISTEN >/dev/null; then echo 'Stop the frontend on port 3000 before rebuilding.' >&2; exit 1; fi
 	npm --prefix frontend run build
 	@test -s frontend/.next/BUILD_ID && echo "Built frontend $$(cat frontend/.next/BUILD_ID)"
+
+# Finale morning, servers stopped: move the trace to data/runtime/trace/archive/ and start a new chain linked to it.
+archive-trace:
+	.venv/bin/python -m orchestrator.trace_archive archive
+
+# Verify the current trace chain and every archive it links back to.
+verify-trace:
+	.venv/bin/python -m orchestrator.trace_archive verify
 
 # With the demo servers up (docs/RUNBOOK.md): PASS/FAIL per finale item.
 demo-check:
