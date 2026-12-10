@@ -185,6 +185,23 @@ def test_experimental_always_low_confidence(api):
     assert a['evidence'][-1]['summary']['label']=='experimental_unvalidated'
 
 
+def test_warmup_requests_are_marked_in_the_trace_and_the_chain_verifies(api):
+    client,runtime,tool=api
+    ref=upload(client)
+    def config(answer):
+        events=runtime.verified_trace(answer['trace_id'])['events']
+        return next(e for e in events if e['phase']=='config')
+    warm=client.post('/ask',json={'question':'Map flood water','scene_ref':ref},
+                     headers={'X-SatQuery-Source':'warmup'}).json()
+    judge=ask(client,ref).json()
+    other=client.post('/ask',json={'question':'Map flood water','scene_ref':ref},
+                      headers={'X-SatQuery-Source':'judge'}).json()  # only the exact warmup value marks a trace
+    assert warm['status']==judge['status'] and warm['text']==judge['text']
+    assert config(warm)['source']=='warmup'
+    assert 'source' not in config(judge) and 'source' not in config(other)
+    assert runtime.verified_trace()['verified']
+
+
 @pytest.mark.parametrize('reason',get_args(RefusalReason))
 def test_all_refusal_reasons_cross_api_boundary(api,monkeypatch,reason):
     client,runtime,tool=api

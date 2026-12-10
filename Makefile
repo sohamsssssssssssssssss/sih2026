@@ -1,4 +1,4 @@
-.PHONY: api frontend test demo-check docker-cpu docker-gpu deploy-smoke docker-down
+.PHONY: api frontend test demo-check warmup docker-cpu docker-gpu deploy-smoke docker-down
 
 api:
 	backend/.venv/bin/uvicorn backend.main:app --reload --port 8000
@@ -13,6 +13,10 @@ test:
 # With the demo servers up (docs/RUNBOOK.md): PASS/FAIL per finale item.
 demo-check:
 	.venv/bin/python -m eval.demo_check
+
+# With the demo servers up: load the base model and both adapters before judges arrive. Prints WARM.
+warmup:
+	.venv/bin/python -m eval.warmup
 
 # --- Docker deployment (docs/deploy.md) -------------------------------------
 # One public URL through Caddy: /api/* -> backend, everything else -> frontend.

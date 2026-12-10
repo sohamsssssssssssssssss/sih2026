@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 import httpx
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
@@ -51,10 +51,13 @@ def service(request):
     return request.app.state.ask_service
 
 
+WARMUP = 'warmup'
+
+
 @router.post('/ask',response_model=Answer)
-async def ask(body:AskRequest,request:Request):
-    try:
-        return await service(request).ask(body)
+async def ask(body:AskRequest,request:Request,x_satquery_source:Annotated[str|None,Header()]=None):
+    try:  # eval/warmup.py sends X-SatQuery-Source: warmup so its traces are not taken for judge questions
+        return await service(request).ask(body,source=WARMUP if x_satquery_source==WARMUP else None)
     except SceneNotFound as error: raise HTTPException(404,str(error)) from error
     except (InvalidImageUpload,ValueError) as error: raise HTTPException(422,str(error)) from error
     except (TraceIntegrityError,OSError) as error:

@@ -16,11 +16,15 @@
    SATQUERY_MAC_ADAPTERS=1 SATQUERY_VQA_MLX=0 SATQUERY_OFFLINE=1 bash scripts/run-demo.sh
    ```
 
-3. In a second Terminal window, run `cd ~/sih2026-integ && make demo-check`. Every item must print PASS and the last line must read `ALL PASS`. The first question loads the 7.5 GB base, so the check takes about a minute. It also warms the model, so the first question on stage is fast.
-4. Open one browser tab at [Ask](http://127.0.0.1:3000/ask) and nothing else.
-5. When uploading, choose **Optical aerial or satellite image** only for DIOR-style optical tiles. For any other image, choose **Unknown or other image**. Domain labels follow that declaration (see End-to-end demo check below).
-6. Demo abstention check. Upload `06117.jpg`, a DIOR val image kept outside the repo at `~/satquery-demo-inputs/` (see its `README.txt`), and choose **Optical aerial or satellite image**. Ask "How many tennis courts are in this image?". Expect "Low confidence, count not given." Never commit this image.
-7. Live VQA at the finale is base Qwen, labelled unverified; 73.25% is the B13 gate result, not loaded live to fit 16 GB. (`SATQUERY_VQA_MLX=0`). Each VQA answer shows the "outside tested domain, unverified" badge.
+3. In a second Terminal window, run `cd ~/sih2026-integ && make warmup`. It asks one counting, one grounding and one VQA question on `07272.jpg`, so the 7.5 GB base and both adapters are loaded, and it must end with `WARM`. Its traces carry `source: warmup`, so they are not mistaken for judge questions. Run it a second time: each question should now take under ~4 s. Measured on 10 Dec 2026 (finale flags, other apps open, so not a clean memory reading):
+   - cold run: counting 32.20 s, grounding 4.34 s, VQA 1.66 s
+   - second run: counting 2.26 s, grounding 2.74 s, VQA 1.67 s
+   - first judge question after warm-up (06117.jpg, "How many tennis courts are in this image?", abstained): 3.32 s
+4. Then run `make demo-check`. Every item must print PASS and the last line must read `ALL PASS`. Its questions are not marked as warm-up in the trace.
+5. Open one browser tab at [Ask](http://127.0.0.1:3000/ask) and nothing else.
+6. When uploading, choose **Optical aerial or satellite image** only for DIOR-style optical tiles. For any other image, choose **Unknown or other image**. Domain labels follow that declaration (see End-to-end demo check below).
+7. Demo abstention check. Upload `06117.jpg`, a DIOR val image kept outside the repo at `~/satquery-demo-inputs/` (see its `README.txt`), and choose **Optical aerial or satellite image**. Ask "How many tennis courts are in this image?". Expect "Low confidence, count not given." Never commit this image.
+8. Live VQA at the finale is base Qwen, labelled unverified; 73.25% is the B13 gate result, not loaded live to fit 16 GB. (`SATQUERY_VQA_MLX=0`). Each VQA answer shows the "outside tested domain, unverified" badge.
 
 ## Finale flag set
 

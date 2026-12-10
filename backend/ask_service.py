@@ -34,8 +34,9 @@ def memory():
 
 
 class RequestState:
-    def __init__(self,timeout):
+    def __init__(self,timeout,source=None):
         self.trace_id=uuid4().hex
+        self.source=source
         self.deadline=time.monotonic()+timeout
         self.lock=threading.Lock()
         self.closed=False
@@ -112,7 +113,8 @@ class AskService:
             checked=self.verified_trace()
             if not checked['verified']: raise trace.TraceIntegrityError(checked['message'])
             record_events(state.trace_id,'config',[{'thresholds_sha256':self.thresholds_sha,
-                          'thresholds':self.thresholds.model_dump(mode='json'),'timeout_s':self.config.timeout}])
+                          'thresholds':self.thresholds.model_dump(mode='json'),'timeout_s':self.config.timeout,
+                          **({'source':state.source} if state.source else {})}])
             record_events(state.trace_id,'scene',[{'scene_id':first.scene.scene_id,'source':first.scene.source,
                                                   **(first.provenance or {})}])
             if second: record_events(state.trace_id,'scene',[{'scene_id':second.scene.scene_id,'source':second.scene.source,
@@ -209,8 +211,8 @@ class AskService:
         finally:
             lock.release()
 
-    async def ask(self,request):
-        state=RequestState(self.config.timeout)
+    async def ask(self,request,source=None):
+        state=RequestState(self.config.timeout,source)
         loop=asyncio.get_running_loop()
         future=loop.run_in_executor(self.executor,self.work,request,state)
         done,_=await asyncio.wait({future},timeout=self.config.timeout)
