@@ -5,9 +5,13 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from core.schema import Query, Scene, ToolResult
+from core.adapter_domain import UNVERIFIED
+from core.schema import Evidence, Query, Scene, ToolResult
 from core.tools.base import BaseTool, materialize_paths, yes_no_answer
 from core.registry import ToolNeeds
+
+# The router sends single-image questions here only when the B13 worker is not registered (core/router.py).
+BASE_REASON = "base model; gated VQA model (B13) not loaded in this profile"
 
 
 class QwenVLTool(BaseTool):
@@ -29,6 +33,8 @@ class QwenVLTool(BaseTool):
                 if isinstance(confidence, (int, float)) and not isinstance(confidence, bool)
                 else None
             )
-            return self._result(started, {"answer": answer}, raw_confidence=raw)
+            label = Evidence(kind="text", summary={"type": "vqa", "domain": UNVERIFIED, "model_id": self.version,
+                                                   "reason": BASE_REASON})
+            return self._result(started, {"answer": answer}, raw_confidence=raw, evidence=(label,))
         except Exception as error:  # noqa: BLE001 - adapters report failures as data
             return self.error_result(error, started)

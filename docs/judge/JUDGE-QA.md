@@ -5,7 +5,7 @@ Prefixes: `integ` = ~/sih2026-integ, `ben` = ~/sih2026-ben, `count` = ~/sih2026-
 ## The 5 most dangerous
 
 **1. Does your VQA actually look at the image?**
-On the preregistered RSVQA-LR test sample of 400 questions, 8-bit MLX B13 scored 73.25% macro on real images and 61.50% with a constant grey image. The paired gain was 11.75 percentage points (95% CI 7.50–16.00). Base scored 54.50% and train-majority 57.25%. The grey-image condition still gets many answers right, so question cues also contribute. Ask serves B13 on the Mac with `SATQUERY_VQA_MLX=1`.
+On the preregistered RSVQA-LR test sample of 400 questions, 8-bit MLX B13 scored 73.25% macro on real images and 61.50% with a constant grey image. The paired gain was 11.75 percentage points (95% CI 7.50–16.00). Base scored 54.50% and train-majority 57.25%. The grey-image condition still gets many answers right, so question cues also contribute. Ask serves B13 on the Mac with `SATQUERY_VQA_MLX=1`. Live VQA at the finale is base Qwen, labelled unverified; 73.25% is the B13 gate result, not loaded live to fit 16 GB.
 [Fresh-test gate](../gates/VQA-MAC-FRESH-TEST.md) · [Fresh-test results](../../results/vqa-mac-fresh-test/REPORT.md) · [Mac integration](https://github.com/sohamsssssssssssssssss/sih2026/commit/1273a83ef58c8a4b6857ba1e24c560d3ede4f638)
 
 **2. Why didn't the Mac parity gate pass?**
@@ -104,7 +104,7 @@ Every answer records which tool, version and checkpoint ran, and which gates fir
 Source: integ:docs/plan/E2E_ACCEPTANCE.md:24, :163-172; integ:core/tool_status.json:5-36
 
 **24. What happens without a GPU?**
-Without a supported accelerator, the PyTorch Qwen VQA and Grounding DINO providers report `CUDA_UNAVAILABLE`. On Apple Silicon, the separate MLX worker can serve the pinned B13 adapter in Ask. Land cover, flood and optical-SAR run on CPU.
+Without a supported accelerator, the PyTorch Qwen VQA and Grounding DINO providers report `CUDA_UNAVAILABLE`. On Apple Silicon, the separate MLX worker can serve the pinned B13 adapter in Ask. The finale profile does not load it (`SATQUERY_VQA_MLX=0`), so live VQA there is base Qwen, labelled outside tested domain, unverified. Land cover, flood and optical-SAR run on CPU.
 [PyTorch provider behavior](../plan/E2E_ACCEPTANCE.md) · [Mac runbook](../RUNBOOK.md)
 
 **25. How well does the base VLM do on remote-sensing questions?**

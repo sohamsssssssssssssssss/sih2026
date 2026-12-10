@@ -533,6 +533,33 @@ def test_mlx_vqa_routes_visual_questions(api, question):
     assert event["model_revision"] == MODEL_REV
     assert event["adapter_sha256"] == ADAPTER_SHA
     assert event["latency_ms"] >= 0
+    # B13 labelling is unchanged by the base-Qwen domain label: same evidence keys, no domain, no domain trace event.
+    assert [set(e["summary"]) for e in answer["primary"]["evidence"]] == [{"label", "model_revision", "adapter_sha256", "runtime"}]
+    assert not any("domain" in e["summary"] for e in answer["evidence"])
+    assert not any(e.get("outcome") == "domain" for e in events)
+
+
+def test_base_qwen_vqa_is_labelled_unverified_in_answer_and_trace(api, monkeypatch):
+    from unittest.mock import Mock
+
+    from core.tools.qwen_vl import QwenVLTool
+
+    client, service, _ = api
+    model = Mock()
+    model.infer.return_value = {"answer": "1"}
+    monkeypatch.setattr("orchestrator.registry.get", lambda name: model)
+    tool = service.registry.register(QwenVLTool())
+    service.locks[tool.name] = threading.Lock()
+    answer = ask(client, {"pack_id": "fresh-backups", "patch_id": "ludhiana-s2"}, "Are there boats visible in the image?").json()
+    label = {"type": "vqa", "domain": "outside tested domain, unverified", "model_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+             "reason": "base model; gated VQA model (B13) not loaded in this profile"}
+    assert answer["primary"]["tool"] == "qwen2.5vl-3b" and answer["primary"]["value"] == {"answer": "Yes, 1"}
+    assert [e["summary"] for e in answer["primary"]["evidence"]] == [label]
+    # The UI badges the first answer evidence with a string domain (AskWorkspace.tsx).
+    assert next(e["summary"]["domain"] for e in answer["evidence"] if isinstance(e["summary"].get("domain"), str)) == label["domain"]
+    events = client.get(f"/trace/{answer['trace_id']}").json()["events"]
+    event = next(e for e in events if e.get("outcome") == "domain")
+    assert {k: event[k] for k in label} == label and event["tool"] == "qwen2.5vl-3b"
 
 
 def test_mlx_vqa_leaves_counts_to_counting_provider_and_reports_unavailable_worker(api, monkeypatch):

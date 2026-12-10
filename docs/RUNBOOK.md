@@ -20,6 +20,7 @@
 4. Open one browser tab at [Ask](http://127.0.0.1:3000/ask) and nothing else.
 5. When uploading, choose **Optical aerial or satellite image** only for DIOR-style optical tiles. For any other image, choose **Unknown or other image**. Domain labels follow that declaration (see End-to-end demo check below).
 6. Demo abstention check. Upload `06117.jpg`, a DIOR val image kept outside the repo at `~/satquery-demo-inputs/` (see its `README.txt`), and choose **Optical aerial or satellite image**. Ask "How many tennis courts are in this image?". Expect "Low confidence, count not given." Never commit this image.
+7. Live VQA at the finale is base Qwen, labelled unverified; 73.25% is the B13 gate result, not loaded live to fit 16 GB. (`SATQUERY_VQA_MLX=0`). Each VQA answer shows the "outside tested domain, unverified" badge.
 
 ## Finale flag set
 

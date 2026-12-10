@@ -129,6 +129,8 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
         provenance = next((e.summary[key] for e in result.evidence if key in e.summary), None)
         if provenance:
             record_events(trace_id, "execution", [{"outcome": key, **provenance}])
+    if vqa := next((e.summary for e in result.evidence if e.summary.get("type") == "vqa"), None):  # base-Qwen domain label
+        record_events(trace_id, "execution", [{"outcome": "domain", "tool": result.tool, **vqa}])
     text = clean_result.value.get("answer") if isinstance(clean_result.value, dict) else None
     if not isinstance(text, str):
         text = "Tool result available in evidence."
