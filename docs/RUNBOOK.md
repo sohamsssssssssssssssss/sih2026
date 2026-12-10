@@ -126,6 +126,10 @@ It prints the aggregate summary and writes `soak.json` and `samples.jsonl`. It e
 
 **Accepted floor (clean Mac, 9 Dec 2026, after restart):** 30/30 answered, minimum free memory ~1.54 GB (1,542,406,144 B = 1.44 GiB). The 3 GiB target is **not met** on 16 GB. This is a known limit.
 
+2026-12-10 after restart, Terminal only, finale flags on: 30/30, min free 1.49 GiB (1,599,848,448 B) vs floor 1.44 GiB: PASS; 3 GiB target not met; abstention and fusion not exercised by this soak (same counting image every time; no cloudy S1+S2 question).
+
+**Finale flag set (10 Dec 2026, c24881d, no restart; not clean: claude-mem/agent sessions ~1.6 GB):** 30/30 answered, warm p50/p95 1.66/2.71 s, 0 counting abstentions, minimum free memory 1,473,593,344 B (1.37 GiB), 69 MB below the accepted floor. The Claude Code session and claude-mem helpers (~1.6 GB) were resident. They left 0.84 GiB less available before launch. The servers' own peaks matched 9 Dec (MPS driver 8.60 vs 8.59 GiB, backend RSS 4.75 vs 4.94 GiB). Fusion loads on first use and no soak question uses it, so its ~90 MB of weights are not included. Not a clean floor: repeat after a restart without those helpers.
+
 The table below was measured 3–4 Dec 2026 with other desktop apps still open (not a clean run). [Full report](../results/mac-demo-memory/REPORT.md).
 
 | | Before (80a2b0a) | Now |
