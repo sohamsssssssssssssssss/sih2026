@@ -1,4 +1,4 @@
-# Judge Q&A: 36 hard questions
+# Judge Q&A: 37 hard questions
 
 Prefixes: `integ` = ~/sih2026-integ, `ben` = ~/sih2026-ben, `count` = ~/sih2026-count, `gate` = ~/sih2026-gate. The first 5 are the most dangerous.
 
@@ -160,3 +160,7 @@ Source: integ:core/adapter_domain.py; integ:data/demo/manifest.json
 **36. Can you show fusion?**
 Not live. Learned S1+S2 late fusion passed FUSION-V1 on BigEarthNet with simulated cloud. It is wired in the app behind `SATQUERY_FUSION`, on for the finale. We don't demo it live because we have no real cloudy S1+S2 India scene, and we won't fake one.
 [FUSION-V1 gate](../gates/FUSION-V1.md) · [Analysis](../../results/fusion-v1/ANALYSIS.md) · [App reproduction](../../results/fusion-v1-wiring/repro.json)
+
+**37. Why does a correct answer say "Low confidence" or "Checks not run"?**
+The heading reports what was checked, not whether the answer happens to be right. The result heading says how far to trust an answer. **Answer**: a validated tool and every gate check passed. **Checks not run: cloud cover, image statistics**: a validated tool (counting or grounding) in its validated domain, where the only gate warnings are checks that could not run, because uploads carry no cloud metadata and these adapters have no band statistics. **Low confidence**: anything weaker, meaning an unvalidated tool (base-Qwen VQA, land cover, flood, fusion), an "outside tested domain, unverified" label, or a warning that fired (heavy cloud, out of distribution, region unknown). **Low confidence, count not given**: the counting abstention. Nothing here makes an answer look more certain than its checks allow: the confidence field stays empty in every case.
+Source: integ:core/answer.py (UNRUN_CHECKS and the status rule); integ:core/gate.py

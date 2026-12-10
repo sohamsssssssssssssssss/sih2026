@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 
+from core.adapter_domain import UNVERIFIED
 from core.count_confidence import LOW_CONFIDENCE
 from core.counting import COUNTING_TOOL, COUNT_MALFORMED
 from core.grounding import GROUNDING_NO_ANSWER, GROUNDING_TOOL
@@ -14,6 +15,9 @@ from core.registry import ToolRegistry
 from core.router import CHANGE_UNSUPPORTED, Route, VQA_MLX, route
 from core.schema import Answer, Evidence, Query, Scene, ToolResult, ToolStatus
 from orchestrator.trace import append_record
+
+# Gate warnings that mean a check could not run (no cloud metadata, no band statistics), not that one fired.
+UNRUN_CHECKS = frozenset({"cloud_unknown", "ood_unknown"})
 
 
 CHANGE_V2_ROUTE = "Two-scene optical change (CHANGE-V2, experimental)"
@@ -116,7 +120,13 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
                                           "label": "experimental_unvalidated" if experimental else "validated"})
     confidence, calibration, map_sha = ((None, "unvalidated_tool", None) if experimental else
                                          (None, "gate_warnings", None) if not gate.clean else _calibrate(result, calibration_path))
-    answer_status = "answered" if not experimental and gate.clean else "low_confidence"
+    warnings = {e.summary["warning"] for e in gate.evidence if e.summary.get("warning")}
+    unverified = any(e.summary.get("domain") == UNVERIFIED for e in result.evidence)
+    # checks_not_run: a validated tool, in a validated domain, whose only gate warnings are checks that could not run.
+    # Anything else that weakens the answer (unvalidated tool, unverified domain, a warning that fired) stays low_confidence.
+    answer_status = ("answered" if not experimental and gate.clean else
+                     "checks_not_run" if not experimental and not unverified and warnings and warnings <= UNRUN_CHECKS
+                     else "low_confidence")
     rule = next((e.summary["abstention"] for e in result.evidence if "abstention" in e.summary), None)
     record_events(trace_id, "answer", [{"rule": "calibration", "outcome": calibration, "confidence": confidence,
                                       "tool": result.tool, "tool_version": result.tool_version,
@@ -124,7 +134,8 @@ def assemble(result: ToolResult | None, gate: GateDecision, status: ToolStatus |
                                       **({"abstention_gate_commit": rule["gate_commit"],
                                           "raw_score_uncalibrated": rule["raw_score_uncalibrated"]} if rule else {})},
                                       {"rule": "status", "status": answer_status, "tool_status": status.status,
-                                       "gate_clean": gate.clean}])
+                                       "gate_clean": gate.clean,
+                                       **({"checks_not_run": sorted(warnings)} if answer_status == "checks_not_run" else {})}])
     for key in ("fusion", "change_v2"):  # tool provenance: checkpoints, gate and results commits, scene ids, thresholds
         provenance = next((e.summary[key] for e in result.evidence if key in e.summary), None)
         if provenance:

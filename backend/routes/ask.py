@@ -51,13 +51,13 @@ def service(request):
     return request.app.state.ask_service
 
 
-WARMUP = 'warmup'
+SOURCES = frozenset({'warmup','demo-check'})  # finale-morning tooling, so its traces are not taken for judge questions
 
 
 @router.post('/ask',response_model=Answer)
 async def ask(body:AskRequest,request:Request,x_satquery_source:Annotated[str|None,Header()]=None):
-    try:  # eval/warmup.py sends X-SatQuery-Source: warmup so its traces are not taken for judge questions
-        return await service(request).ask(body,source=WARMUP if x_satquery_source==WARMUP else None)
+    try:  # eval/warmup.py and eval/demo_check.py send X-SatQuery-Source; only these exact values are recorded
+        return await service(request).ask(body,source=x_satquery_source if x_satquery_source in SOURCES else None)
     except SceneNotFound as error: raise HTTPException(404,str(error)) from error
     except (InvalidImageUpload,ValueError) as error: raise HTTPException(422,str(error)) from error
     except (TraceIntegrityError,OSError) as error:

@@ -29,7 +29,10 @@ const CAPABILITY_LABELS: Record<string, string> = {
   landcover: "Land cover", flood: "Flood water", change_vqa: "Change QA", single_image_vqa: "Qwen visual QA",
   grounding: "Grounding", counting: "Counting", optical_sar: "Optical–SAR",
 };
-const OUTCOME = { answered: "Answer", low_confidence: "Low confidence", abstained_low_confidence: "Low confidence, count not given", refused: "Refused" };
+const OUTCOME = { answered: "Answer", low_confidence: "Low confidence", abstained_low_confidence: "Low confidence, count not given",
+  checks_not_run: "Checks not run", refused: "Refused" };
+// checks_not_run: a validated tool whose only gate warnings are checks that could not run (core/answer.py UNRUN_CHECKS).
+const UNRUN_CHECKS: Record<string, string> = { cloud_unknown: "cloud cover", ood_unknown: "image statistics" };
 const field = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-cobalt";
 const badge = "rounded-full border px-2.5 py-1 text-xs font-semibold";
 
@@ -183,7 +186,11 @@ function AskResult({ answer, trace, traceError, preview, fallback, previewError 
     <section aria-label="Result" className="panel min-w-0 p-5" aria-live="polite">
       <p className="text-lg font-semibold leading-relaxed">{summary}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <h2 className="mr-1 text-sm font-medium text-deepgray">{OUTCOME[answer.status]}</h2>
+        <h2 className={`mr-1 text-sm font-medium ${answer.status === "checks_not_run" ? "text-sky-900" : "text-deepgray"}`}>
+          {answer.status === "checks_not_run" && warnings.some((w) => w in UNRUN_CHECKS)
+            ? `${OUTCOME.checks_not_run}: ${warnings.filter((w) => w in UNRUN_CHECKS).map((w) => UNRUN_CHECKS[w]).join(", ")}`
+            : OUTCOME[answer.status]}
+        </h2>
         {typeof domain === "string" && <span className={badge}>{domain}</span>}
         {label === "validated" && typeof domain !== "string" && <span className={`${badge} border-green-300 bg-green-50 text-green-900`}>{answer.primary?.tool === "qwen-counting-v2" ? "Validated on DIOR test" : "Validated"}</span>}
         {label === "experimental_unvalidated" && <ExperimentalBadge />}

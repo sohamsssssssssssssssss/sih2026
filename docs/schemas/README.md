@@ -3,7 +3,7 @@
 Structural schemas only. Cross-field rules (Answer status/confidence/refusal, Scene bounds order,
 EvalRecord ci95, PackManifest splits sum) live in `core/schema.py`, which is authoritative.
 
-- **Answer** — `refused` needs `refusal_reason` and forbids `confidence`; `answered` forbids `refusal_reason` and needs `primary`; `low_confidence` needs `primary`.
+- **Answer** — `refused` needs `refusal_reason` and forbids `confidence`; `answered` forbids `refusal_reason` and needs `primary`; `low_confidence` and `checks_not_run` need `primary`.
 - **Scene** — `bounds` must be `(minx, miny, maxx, maxy)` with `minx < maxx` and `miny < maxy`.
 - **EvalRecord** — `ci95` must bracket `value`: `lo <= value <= hi`.
 - **PackManifest** — `sum(splits.values()) == n_patches`.

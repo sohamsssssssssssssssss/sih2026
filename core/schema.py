@@ -192,7 +192,7 @@ RefusalReason = Literal[
 
 
 class Answer(_Contract):
-    status: Literal["answered", "refused", "low_confidence", "abstained_low_confidence"]
+    status: Literal["answered", "refused", "low_confidence", "abstained_low_confidence", "checks_not_run"]
     text: str
     confidence: Unit | None = None
     refusal_reason: RefusalReason | None = None
@@ -217,8 +217,8 @@ class Answer(_Contract):
         elif self.status == "abstained_low_confidence":
             if self.refusal_reason is not None or self.confidence is not None or self.primary is not None:
                 raise ValueError("abstained answers carry no refusal_reason, confidence or primary result")
-        elif self.primary is None:  # low_confidence
-            raise ValueError("low_confidence answers need a primary ToolResult")
+        elif self.primary is None:  # low_confidence, checks_not_run
+            raise ValueError(f"{self.status} answers need a primary ToolResult")
         return self
 
 

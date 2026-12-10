@@ -223,7 +223,8 @@
         "answered",
         "refused",
         "low_confidence",
-        "abstained_low_confidence"
+        "abstained_low_confidence",
+        "checks_not_run"
       ],
       "title": "Status",
       "type": "string"

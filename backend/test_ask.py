@@ -185,7 +185,7 @@ def test_experimental_always_low_confidence(api):
     assert a['evidence'][-1]['summary']['label']=='experimental_unvalidated'
 
 
-def test_warmup_requests_are_marked_in_the_trace_and_the_chain_verifies(api):
+def test_warmup_and_demo_check_requests_are_marked_in_the_trace_and_the_chain_verifies(api):
     client,runtime,tool=api
     ref=upload(client)
     def config(answer):
@@ -194,10 +194,12 @@ def test_warmup_requests_are_marked_in_the_trace_and_the_chain_verifies(api):
     warm=client.post('/ask',json={'question':'Map flood water','scene_ref':ref},
                      headers={'X-SatQuery-Source':'warmup'}).json()
     judge=ask(client,ref).json()
+    check=client.post('/ask',json={'question':'Map flood water','scene_ref':ref},
+                      headers={'X-SatQuery-Source':'demo-check'}).json()
     other=client.post('/ask',json={'question':'Map flood water','scene_ref':ref},
-                      headers={'X-SatQuery-Source':'judge'}).json()  # only the exact warmup value marks a trace
-    assert warm['status']==judge['status'] and warm['text']==judge['text']
-    assert config(warm)['source']=='warmup'
+                      headers={'X-SatQuery-Source':'judge'}).json()  # only the exact tooling values mark a trace
+    assert warm['status']==judge['status']==check['status'] and warm['text']==judge['text']==check['text']
+    assert config(warm)['source']=='warmup' and config(check)['source']=='demo-check'
     assert 'source' not in config(judge) and 'source' not in config(other)
     assert runtime.verified_trace()['verified']
 

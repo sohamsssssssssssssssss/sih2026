@@ -25,6 +25,7 @@
 6. When uploading, choose **Optical aerial or satellite image** only for DIOR-style optical tiles. For any other image, choose **Unknown or other image**. Domain labels follow that declaration (see End-to-end demo check below).
 7. Demo abstention check. Upload `06117.jpg`, a DIOR val image kept outside the repo at `~/satquery-demo-inputs/` (see its `README.txt`), and choose **Optical aerial or satellite image**. Ask "How many tennis courts are in this image?". Expect "Low confidence, count not given." Never commit this image.
 8. Live VQA at the finale is base Qwen, labelled unverified; 73.25% is the B13 gate result, not loaded live to fit 16 GB. (`SATQUERY_VQA_MLX=0`). Each VQA answer shows the "outside tested domain, unverified" badge.
+9. The result heading says how far to trust an answer. **Answer**: a validated tool and every gate check passed. **Checks not run: cloud cover, image statistics**: a validated tool (counting or grounding) in its validated domain, where the only gate warnings are checks that could not run, because uploads carry no cloud metadata and these adapters have no band statistics. **Low confidence**: anything weaker, meaning an unvalidated tool (base-Qwen VQA, land cover, flood, fusion), an "outside tested domain, unverified" label, or a warning that fired (heavy cloud, out of distribution, region unknown). **Low confidence, count not given**: the counting abstention. On the demo, 07272 "How many ships" shows Checks not run. The yellow ship (unverified phrase) and every VQA answer show Low confidence. 06117 shows Low confidence, count not given.
 
 ## Finale flag set
 
@@ -157,6 +158,8 @@ With the demo servers running, `make demo-check` (`.venv/bin/python -m eval.demo
 - the "outside tested domain, unverified" label on a non-DIOR LoveDA image uploaded as "Unknown or other image"
 
 - a domain label on the same LoveDA image declared optical aerial. The label follows the uploader's declaration ("validated domain"). With `SATQUERY_COUNT_ABSTAIN=1` this count abstains: the check then requires "Low confidence: count not given." and reads the label from the answer's evidence, where the UI also shows it.
+
+Each check also asserts the answer status (`checks_not_run` for counting or grounding in the validated domain, `low_confidence` for an unverified domain and for VQA). Its requests send `X-SatQuery-Source: demo-check`, so their trace records carry `source: demo-check` and are not taken for judge questions.
 
 ## Measure memory after a fresh restart
 

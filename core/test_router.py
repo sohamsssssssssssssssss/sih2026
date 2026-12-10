@@ -395,7 +395,8 @@ def test_validated_ood_and_monsoon_never_answered_or_calibrated(tmp_path):
     for warning in ('out_of_distribution', 'monsoon_mode', 'out_of_region', 'ood_unknown'):
         gate = GateDecision('fake', 'S2', None, (Evidence(kind='text', summary={'warning': warning}),))
         a = assemble(result(), gate, status, trace_id=warning, calibration_path=calibration(tmp_path))
-        assert a.status == 'low_confidence' and a.confidence is None
+        # ood_unknown is a check that could not run (no band statistics): checks_not_run, still not answered.
+        assert a.status == ('checks_not_run' if warning == 'ood_unknown' else 'low_confidence') and a.confidence is None
 
 
 @pytest.mark.parametrize('bad', [float('inf'), float('nan'), -1e308, None])
@@ -459,3 +460,32 @@ def test_declared_required_bands_for_custom_general_tool(tmp_path):
     gate = evaluate(q, scene(), route(q, scene()), reg)
     assert gate.refusal_reason == 'bands_missing'
     assert gate.evidence[-1].summary['missing_bands'] == ['B12']
+
+
+@pytest.mark.parametrize('tool_status, warnings, domain, expected', [
+    ('validated', ('cloud_unknown',), None, 'checks_not_run'),
+    ('validated', ('cloud_unknown', 'ood_unknown', 'ood_unknown'), 'validated domain', 'checks_not_run'),
+    ('validated', ('ood_unknown',), None, 'checks_not_run'),
+    ('validated', (), None, 'answered'),
+    # mixed or other reasons stay low_confidence
+    ('experimental_unvalidated', ('cloud_unknown',), None, 'low_confidence'),
+    ('experimental_unvalidated', (), None, 'low_confidence'),
+    ('validated', ('cloud_unknown', 'ood_unknown'), 'outside tested domain, unverified', 'low_confidence'),
+    ('validated', ('cloud_unknown', 'out_of_distribution'), None, 'low_confidence'),
+    ('validated', ('cloud_unknown', 'monsoon_mode'), None, 'low_confidence'),
+    ('validated', ('cloud_unknown', 'optical_cloud_fusion'), None, 'low_confidence'),
+    ('validated', ('cloud_unknown', 'region_unknown'), None, 'low_confidence'),
+])
+def test_status_for_each_reason(tmp_path, tool_status, warnings, domain, expected):
+    status = ToolStatus(name='fake', version='v1', status=tool_status)
+    gate = GateDecision('fake', 'S2', None, tuple(Evidence(kind='text', summary={'warning': w}) for w in warnings))
+    evidence = (Evidence(kind='text', summary={'type': 'counting', 'domain': domain}),) if domain else ()
+    tool_result = result().model_copy(update={'evidence': evidence})
+    trace_id = f'status-{len(warnings)}-{tool_status}-{domain}-{expected}'
+    a = assemble(tool_result, gate, status, trace_id=trace_id, calibration_path=calibration(tmp_path))
+    assert a.status == expected
+    if expected != 'answered':
+        assert a.confidence is None and a.primary is not None
+    event = next(r for r in trace.records() if r.get('trace_id') == trace_id and r.get('rule') == 'status')
+    assert event['status'] == expected
+    assert event.get('checks_not_run') == (sorted(set(warnings)) if expected == 'checks_not_run' else None)

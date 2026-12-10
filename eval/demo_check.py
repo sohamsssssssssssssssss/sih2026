@@ -43,7 +43,8 @@ class Client:
 
     def ask(self, scene, question):
         body = json.dumps({"question": question, "scene_ref": scene}).encode()
-        return self.call("/ask", body, {"Content-Type": "application/json"})
+        # Marks the trace (config source=demo-check), so finale-morning checks are not taken for judge questions.
+        return self.call("/ask", body, {"Content-Type": "application/json", "X-SatQuery-Source": "demo-check"})
 
 
 def evidence(answer, kind):
@@ -64,11 +65,18 @@ def tool(answer):
     return (answer.get("primary") or {}).get("tool")
 
 
+def adapter_status(domain):
+    """Demo uploads are RGB with no cloud metadata and no band statistics, so the cloud and OOD checks cannot run.
+    A validated adapter in its validated domain is then checks_not_run; an unverified domain stays low_confidence."""
+    return "checks_not_run" if domain == VALIDATED else "low_confidence"
+
+
 def check_counting(answer, label):
     value = (answer.get("primary") or {}).get("value", {})
     return [("route", tool(answer) == "qwen-counting-v2", tool(answer)),
             ("format", bool(COUNT_FORMAT.match(str(value.get("answer", "")))), value.get("answer")),
-            ("label", evidence(answer, "counting").get("domain") == label, evidence(answer, "counting").get("domain"))]
+            ("label", evidence(answer, "counting").get("domain") == label, evidence(answer, "counting").get("domain")),
+            ("status", answer.get("status") == adapter_status(label), answer.get("status"))]
 
 
 def check_grounding(answer):
@@ -77,13 +85,15 @@ def check_grounding(answer):
     domain = evidence(answer, "grounding").get("domain")
     return [("route", tool(answer) == "qwen-grounding-v1", tool(answer)),
             ("box inside image", inside, found),
-            ("label", domain in (VALIDATED, UNVERIFIED), domain)]
+            ("label", domain in (VALIDATED, UNVERIFIED), domain),
+            ("status", answer.get("status") == adapter_status(domain), answer.get("status"))]
 
 
 def check_yes_no(answer):
     text = str((answer.get("primary") or {}).get("value", {}).get("answer", ""))
     checks = [("route", tool(answer) in ("qwen2.5vl-3b", "vqa_b13_mlx"), tool(answer)),
-              ("format", bool(YES_NO_FORMAT.match(text)), text)]
+              ("format", bool(YES_NO_FORMAT.match(text)), text),
+              ("status", answer.get("status") == "low_confidence", answer.get("status"))]  # VQA tools are unvalidated
     if tool(answer) == "qwen2.5vl-3b":  # base Qwen (SATQUERY_VQA_MLX=0) is never validated: it must say so
         checks.append(("label", evidence(answer, "vqa").get("domain") == UNVERIFIED, evidence(answer, "vqa").get("domain")))
     return checks
@@ -97,6 +107,8 @@ def check_declared(answer):
               ("label present", domain in (VALIDATED, UNVERIFIED), domain)]
     if answer.get("status") == "abstained_low_confidence":
         checks.insert(1, ("abstention", answer.get("text") == LOW_CONFIDENCE and not answer.get("primary"), answer.get("text")))
+    else:
+        checks.append(("status", answer.get("status") == adapter_status(domain), answer.get("status")))
     return checks
 
 
