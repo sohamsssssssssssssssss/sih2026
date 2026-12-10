@@ -1,4 +1,4 @@
-# Judge Q&A: 34 hard questions
+# Judge Q&A: 36 hard questions
 
 Prefixes: `integ` = ~/sih2026-integ, `ben` = ~/sih2026-ben, `count` = ~/sih2026-count, `gate` = ~/sih2026-gate. The first 5 are the most dangerous.
 
@@ -21,8 +21,8 @@ We ran three attempts with preregistered gates and fixed thresholds. Attempt 3 c
 [Attempt 3 score report](https://github.com/sohamsssssssssssssssss/sih2026/blob/2ed45bdfadd9c5767ecd6f78a9b6fbca3ad980c4/results/landcover-india-promotion/attempt3/REPORT.md#attempt-3-scored-results-24-nov-2026) · [Promotion decision](https://github.com/sohamsssssssssssssssss/sih2026/blob/2ed45bdfadd9c5767ecd6f78a9b6fbca3ad980c4/results/landcover-india-promotion/DECISION.md#attempt-3-decision-24-nov-2026) · [Registered G1–G4 protocol](https://github.com/sohamsssssssssssssssss/sih2026/blob/2ed45bdfadd9c5767ecd6f78a9b6fbca3ad980c4/docs/gates/LANDCOVER-INDIA-PROMOTION-ATTEMPT3.md)
 
 **5. Change detection is in the problem statement. Why is it switched off?**
-We tested it and it did not work. On CDVQA, the question text alone predicts the "did it change?" answer 82.8% of the time, and our pixel-differencing baseline (56.0%) did not beat the train-majority answer (56.2%). Our adapter also kept much of its accuracy when both images were identical, so it was not using the images. We refuse change questions instead of guessing. Separately, a learned change-map model (a Siamese U-Net) passed its pre-registered gate on held-out OSCD cities, where it clearly beat the best classical baseline, with caveats: urban change only, a small number of test cities, one training seed, and no Indian test city. The live app still refuses optical change questions.
-Source: integ:docs/plan/DECISIONS.md:57-66; integ:docs/plan/RESULTS.md:126-130; integ:results/change-v2/ANALYSIS.md
+We tested it and it did not work. On CDVQA, the question text alone predicts the "did it change?" answer 82.8% of the time, and our pixel-differencing baseline (56.0%) did not beat the train-majority answer (56.2%). Our adapter also kept much of its accuracy when both images were identical, so it was not using the images. We refuse change questions instead of guessing. Separately, a learned change-map model (a Siamese U-Net) passed its pre-registered gate on held-out OSCD cities, where it clearly beat the best classical baseline, with caveats: urban change only, a small number of test cities, one training seed, and no Indian test city. That model is wired into the API behind `SATQUERY_CHANGE`, which is off for the finale: it misreads brightness offsets as change, and the Ask UI cannot pick a second scene. With the finale flags the app refuses change questions.
+Source: integ:docs/plan/DECISIONS.md:57-66; integ:docs/plan/RESULTS.md:126-130; integ:results/change-v2/ANALYSIS.md; integ:docs/change-v2-guard.md
 
 ## Data and resolution
 
@@ -92,7 +92,7 @@ The API returns `confidence: null`. The land-cover model shows relative evidence
 Source: integ:core/tools/landcover.py; integ:docs/plan/E2E_ACCEPTANCE.md; [India promotion decision on `feature/ben-landcover` at `90ccde3`](https://github.com/sohamsssssssssssssssss/sih2026/blob/90ccde3aa4c4d6eb0ee6e7d2d8591e4b792d905a/results/landcover-india-promotion/DECISION.md)
 
 **21. What does the system refuse, and why?**
-It refuses scenes outside the India box [68, 6, 98, 38], optical scenes over 50% cloud (and suggests S1), scenes over 50% nodata, and all change questions. These thresholds are marked PROVISIONAL: they are guards, not calibrated cutoffs.
+It refuses scenes outside the India box [68, 6, 98, 38], optical scenes over 50% cloud (and suggests S1; with `SATQUERY_FUSION=1`, land cover on an S1+S2 scene is answered by fusion instead), scenes over 50% nodata, and all change questions (with the finale flags, `SATQUERY_CHANGE=0`). It also withholds counts the frozen CONFIDENCE-COUNT-V1 rule marks low confidence. These thresholds are marked PROVISIONAL: they are guards, not calibrated cutoffs.
 Source: integ:core/gate.py:12-16; integ:docs/plan/E2E_ACCEPTANCE.md:11-13
 
 **22. Your cloud check: does it measure cloud in the chip?**
@@ -122,7 +122,7 @@ Not a new model. What we contribute is an agent that refuses rather than guesses
 Source: integ:docs/plan/DECISIONS.md:57-66; integ:docs/hypotheses/T13b.md; integ:results/t13b/REPORT.md:5
 
 **28. Is optical-SAR "fusion" a learned model?**
-The live app is not: it reports deterministic Sentinel-2 indices and Sentinel-1 backscatter summaries on co-registered inputs. Separately, a learned S1+S2 fusion model (late fusion) has been evaluated on BigEarthNet under simulated cloud, and it passed its pre-registered gate (FUSION-V1; the gain over S2-only grows with cloud cover). Caveats: late fusion averages two separately trained models, so part of the gain may be an ensemble effect; and the evaluation used simulated opaque cloud, Europe rather than India, and one training seed. It is not wired into the app.
+The optical-SAR tool is not: it reports deterministic Sentinel-2 indices and Sentinel-1 backscatter summaries on co-registered inputs. Separately, a learned S1+S2 fusion model (late fusion) has been evaluated on BigEarthNet under simulated cloud, and it passed its pre-registered gate (FUSION-V1; the gain over S2-only grows with cloud cover). Caveats: late fusion averages two separately trained models, so part of the gain may be an ensemble effect; and the evaluation used simulated opaque cloud, Europe rather than India, and one training seed. It is wired into the app behind `SATQUERY_FUSION` (on for the finale). It fires only for a land-cover question on an S1+S2 scene with cloud above 50%, and it is labelled outside tested domain, unverified. It is not demoed live (see 36).
 Source: integ:README.md:19; integ:docs/research/ps-requirement-gap-matrix.md:13; integ:core/tool_status.json:18; integ:results/fusion-v1/ANALYSIS.md
 
 ## The failed promotion gate
@@ -152,3 +152,11 @@ Source: integ:`84d7f57`; integ:docs/plan/INTEGRATION_LOG.md, 2026-11-20, BOA off
 **34. What happens on bad Wi-Fi?**
 The overall live fetch budget is 20 seconds. When a matching cache exists, Ask displays “Live fetch timed out after Ns — showing cached scene from <date>”. Otherwise it returns a clear refusal. The S2 per-read timeout is 60 seconds. The controlled one-second Ludhiana trial returned the dated cached message and the usual land-cover answer.
 Source: integ:`ecb651e`, `5a778ba`; integ:docs/plan/INTEGRATION_LOG.md, 2026-11-20, live-fetch deadline entry.
+
+**35. Why is the yellow ship unverified?**
+The 07272 image is in the DIOR-RSVG official test split but not in the grounding gate's scored eval pack. Its phrase is therefore not in `configs/grounding_test_vocabulary.json`, and the app labels it "outside tested domain, unverified" by design. A grounding answer is "validated domain" only when the input is RGB, is declared optical aerial, and uses an exact phrase from that pack.
+Source: integ:core/adapter_domain.py; integ:data/demo/manifest.json
+
+**36. Can you show fusion?**
+Not live. Learned S1+S2 late fusion passed FUSION-V1 on BigEarthNet with simulated cloud. It is wired in the app behind `SATQUERY_FUSION`, on for the finale. We don't demo it live because we have no real cloudy S1+S2 India scene, and we won't fake one.
+[FUSION-V1 gate](../gates/FUSION-V1.md) · [Analysis](../../results/fusion-v1/ANALYSIS.md) · [App reproduction](../../results/fusion-v1-wiring/repro.json)

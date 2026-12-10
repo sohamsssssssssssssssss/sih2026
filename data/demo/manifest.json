@@ -54,7 +54,7 @@
       "height": 800,
       "source": {
         "dataset": "DIOR-RSVG",
-        "dataset_split": "official test.txt split",
+        "dataset_split": "official test.txt split; not in the grounding gate's scored eval pack, so the app labels it \"outside tested domain, unverified\" by design (validated only if the exact phrase is in configs/grounding_test_vocabulary.json)",
         "source_id": "JPEGImages/07272.jpg",
         "sensor": null,
         "gsd": null,

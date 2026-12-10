@@ -19,6 +19,7 @@
 3. In a second Terminal window, run `cd ~/sih2026-integ && make demo-check`. Every item must print PASS and the last line must read `ALL PASS`. The first question loads the 7.5 GB base, so the check takes about a minute. It also warms the model, so the first question on stage is fast.
 4. Open one browser tab at [Ask](http://127.0.0.1:3000/ask) and nothing else.
 5. When uploading, choose **Optical aerial or satellite image** only for DIOR-style optical tiles. For any other image, choose **Unknown or other image**. Domain labels follow that declaration (see End-to-end demo check below).
+6. Demo abstention check. Upload `06117.jpg`, a DIOR val image kept outside the repo at `~/satquery-demo-inputs/` (see its `README.txt`), and choose **Optical aerial or satellite image**. Ask "How many tennis courts are in this image?". Expect "Low confidence, count not given." Never commit this image.
 
 ## Finale flag set
 
