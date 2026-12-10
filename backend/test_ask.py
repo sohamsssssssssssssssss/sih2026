@@ -728,3 +728,88 @@ def test_counting_abstention_is_refused_with_traced_reason_and_no_probability(ap
     assert event["raw_score_uncalibrated"] == 0.21 and event["checkpoint_sha"]
     assert not any("calibrated_probability" in json.dumps(e) for e in events)
     assert any(e.get("status") == "abstained_low_confidence" for e in events)
+
+
+def fake_plain(monkeypatch,reply='999 synthetic plain reply'):
+    calls=[]
+    from models import mac_adapters
+    monkeypatch.setattr('backend.ask_service.shared_mps_enabled',lambda:True)
+    monkeypatch.setattr(mac_adapters.SHARED_MPS,'predict',
+                        lambda task,images,prompt,max_tokens,**kw:calls.append((task,prompt,max_tokens,len(images))) or reply)
+    return calls
+
+
+def without_trace_id(answer):
+    return {k:v for k,v in answer.items() if k!='trace_id'}
+
+
+def plain_events(runtime,answer):
+    return [e for e in runtime.verified_trace(answer['trace_id'])['events'] if e['phase']=='compare_plain']
+
+
+def test_compare_flag_off_is_unchanged(api,monkeypatch):
+    client,runtime,tool=api
+    monkeypatch.delenv('SATQUERY_COMPARE',raising=False)
+    calls=fake_plain(monkeypatch)
+    ref=upload(client)
+    plain=ask(client,ref).json()
+    asked=client.post('/ask?compare=1',json={'question':'Map flood water','scene_ref':ref}).json()
+    assert without_trace_id(asked)==without_trace_id(plain) and 'compare_plain' not in asked
+    assert plain_events(runtime,asked)==[] and calls==[]
+    assert 'compare' not in client.get('/health').json()
+
+
+def test_compare_on_but_not_requested_adds_nothing(api,monkeypatch):
+    client,runtime,tool=api
+    monkeypatch.setenv('SATQUERY_COMPARE','1')
+    calls=fake_plain(monkeypatch)
+    a=ask(client,upload(client)).json()
+    assert 'compare_plain' not in a and plain_events(runtime,a)==[] and calls==[]
+    assert client.get('/health').json()['compare'] is True
+
+
+def test_compare_on_returns_display_only_plain_answer_and_traces_it(api,monkeypatch):
+    client,runtime,tool=api
+    monkeypatch.setenv('SATQUERY_COMPARE','1')
+    calls=fake_plain(monkeypatch)
+    ref=upload(client)
+    before=ask(client,ref).json()
+    asked=client.post('/ask?compare=1',json={'question':'Map flood water','scene_ref':ref}).json()
+    after=ask(client,ref).json()
+    plain=asked.pop('compare_plain')
+    assert plain=={'outcome':'answered','text':'999 synthetic plain reply'}
+    # SatQuery's answer is the same with and without the comparison, and on the next request
+    assert without_trace_id(asked)==without_trace_id(before)==without_trace_id(after)
+    assert '999' not in json.dumps(asked) and '999' not in json.dumps(after)  # never primary or evidence
+    assert calls==[(None,'Map flood water',50,1)]  # adapters off, question verbatim, VQA token limit
+    [event]=plain_events(runtime,{'trace_id':asked['trace_id']})
+    assert {k:event[k] for k in ('model_id','adapters','prompt','max_new_tokens','outcome','text')}=={
+        'model_id':'Qwen/Qwen2.5-VL-3B-Instruct','adapters':'disabled','prompt':'question verbatim',
+        'max_new_tokens':50,'outcome':'answered','text':'999 synthetic plain reply'}
+    assert not {'tool','checkpoint_sha','adapter_sha256','domain','warning','rule','status','type'}&event.keys()
+    assert plain_events(runtime,after)==[] and runtime.verified_trace()['verified']
+
+
+def test_compare_failure_is_reported_not_raised(api,monkeypatch):
+    client,runtime,tool=api
+    monkeypatch.setenv('SATQUERY_COMPARE','1')
+    monkeypatch.setattr('backend.ask_service.shared_mps_enabled',lambda:False)
+    ref=upload(client)
+    asked=client.post('/ask?compare=1',json={'question':'Map flood water','scene_ref':ref}).json()
+    assert asked.pop('compare_plain')=={'outcome':'not_run',
+        'reason':'The plain comparison needs the shared Mac model (SATQUERY_MAC_ADAPTERS=1).'}
+    assert without_trace_id(asked)==without_trace_id(ask(client,ref).json())
+    assert plain_events(runtime,asked)[0]['outcome']=='not_run' and runtime.verified_trace()['verified']
+
+
+def test_compare_runs_the_plain_model_when_satquery_refuses(api,monkeypatch):
+    client,runtime,tool=api
+    monkeypatch.setenv('SATQUERY_COMPARE','1')
+    calls=fake_plain(monkeypatch)
+    def gate(query,scene,choice,registry,**kwargs):
+        return GateDecision(None,'S1','not_answerable',(Evidence(kind='text',summary={'rule':'not_answerable'}),))
+    monkeypatch.setattr('core.answer.evaluate',gate)
+    asked=client.post('/ask?compare=1',json={'question':'Map flood water','scene_ref':upload(client)}).json()
+    assert asked['status']=='refused' and asked['primary'] is None and tool.calls==0
+    assert asked['compare_plain']=={'outcome':'answered','text':'999 synthetic plain reply'} and len(calls)==1
+    assert runtime.verified_trace()['verified']

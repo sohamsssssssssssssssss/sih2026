@@ -4,6 +4,7 @@ import hashlib
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 import logging
+import os
 import resource
 import subprocess
 import threading
@@ -21,9 +22,16 @@ from core.schema import Answer, Evidence, Query, ToolResult
 from core.tools.change_v2 import enabled as change_v2_enabled
 from core.tools.vqa_b13_mlx import B13MLXTool, enabled
 from orchestrator import trace
+from models import mac_adapters
 from models.mac_adapters import enabled as shared_mps_enabled
+from models.qwen_vl.model import MAX_NEW_TOKENS as PLAIN_MAX_TOKENS, QwenVLModel
 
 logger=logging.getLogger('uvicorn.error')
+COMPARE_ENV='SATQUERY_COMPARE'
+
+
+def compare_enabled():
+    return os.environ.get(COMPARE_ENV)=='1'
 
 
 def memory():
@@ -210,6 +218,46 @@ class AskService:
                 return answer
         finally:
             lock.release()
+
+    def plain(self,request,state):
+        """Display-only: the same question and image on the resident base model with adapters disabled.
+        It never feeds the gate, router, abstention or SatQuery's answer."""
+        started=time.monotonic()
+        try:
+            if not shared_mps_enabled():
+                raise RuntimeError('The plain comparison needs the shared Mac model (SATQUERY_MAC_ADAPTERS=1).')
+            image=self.scenes.load(request.scene_ref).preview_image()
+            # task=None runs SHARED_MPS under model.disable_adapter(): no second model load
+            reply=mac_adapters.SHARED_MPS.predict(None,[image],request.question,PLAIN_MAX_TOKENS,clean_up=False)
+            result={'outcome':'answered','text':reply}
+        except Exception as error:
+            result={'outcome':'not_run','reason':str(error) or type(error).__name__}
+        with state.lock:
+            if state.expired(): return None
+            state.closed=True
+            # Keys deliberately avoid tool/checkpoint_sha/domain/status, which the answer's own readers use.
+            record_events(state.trace_id,'compare_plain',[{'model_id':QwenVLModel.version,'adapters':'disabled',
+                          'prompt':'question verbatim','max_new_tokens':PLAIN_MAX_TOKENS,
+                          'latency_ms':round((time.monotonic()-started)*1000),**result}])
+            return result
+
+    async def compare(self,request,answer):
+        state=RequestState(self.config.timeout)
+        state.trace_id=answer.trace_id
+        if answer.refusal_reason=='timeout':
+            result={'outcome':'not_run','reason':'SatQuery timed out, so the plain model was not run.'}
+            record_events(state.trace_id,'compare_plain',[{'model_id':QwenVLModel.version,**result}])
+            return result
+        loop=asyncio.get_running_loop()
+        future=loop.run_in_executor(self.executor,self.plain,request,state)  # after the answer: never in parallel
+        done,_=await asyncio.wait({future},timeout=self.config.timeout)
+        if done and (result:=future.result()) is not None: return result
+        if not done: future.add_done_callback(lambda f:f.exception() if not f.cancelled() else None)
+        with state.lock:
+            state.closed=True
+            result={'outcome':'not_run','reason':f'The plain model did not answer within {self.config.timeout:g} s.'}
+            record_events(state.trace_id,'compare_plain',[{'model_id':QwenVLModel.version,**result}])
+            return result
 
     async def ask(self,request,source=None):
         state=RequestState(self.config.timeout,source)

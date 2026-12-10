@@ -1,4 +1,4 @@
-# Judge Q&A: 37 hard questions
+# Judge Q&A: 38 hard questions
 
 Prefixes: `integ` = ~/sih2026-integ, `ben` = ~/sih2026-ben, `count` = ~/sih2026-count, `gate` = ~/sih2026-gate. The first 5 are the most dangerous.
 
@@ -164,3 +164,8 @@ Not live. Learned S1+S2 late fusion passed FUSION-V1 on BigEarthNet with simulat
 **37. Why does a correct answer say "Low confidence" or "Checks not run"?**
 The heading reports what was checked, not whether the answer happens to be right. The result heading says how far to trust an answer. **Answer**: a validated tool and every gate check passed. **Checks not run: cloud cover, image statistics**: a validated tool (counting or grounding) in its validated domain, where the only gate warnings are checks that could not run, because uploads carry no cloud metadata and these adapters have no band statistics. **Low confidence**: anything weaker, meaning an unvalidated tool (base-Qwen VQA, land cover, flood, fusion), an "outside tested domain, unverified" label, or a warning that fired (heavy cloud, out of distribution, region unknown). **Low confidence, count not given**: the counting abstention. Nothing here makes an answer look more certain than its checks allow: the confidence field stays empty in every case.
 Source: integ:core/answer.py (UNRUN_CHECKS and the status rule); integ:core/gate.py
+
+**38. What is the "Plain model" column?**
+It appears only when the app is started with `SATQUERY_COMPARE=1` and the Compare with a plain AI box is ticked. It is the same base Qwen2.5-VL-3B that SatQuery runs on, already in memory, with its adapters switched off and nothing around it: no gate, no abstention, no domain label, the question passed verbatim. Its reply is shown word for word, including when it agrees with SatQuery or is right, and it never becomes SatQuery's answer. The point is the difference: where SatQuery withholds a count, the plain model still gives one. It fell below the accepted memory floor in the 11 Dec soak, so it is off at the finale; the RUNBOOK records the numbers.
+Source: integ:backend/ask_service.py (plain, compare); integ:models/mac_adapters.py (disable_adapter); docs/RUNBOOK.md (compare section)
+

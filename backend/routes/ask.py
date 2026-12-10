@@ -9,10 +9,11 @@ from typing import Annotated, Literal
 import httpx
 
 from fastapi import APIRouter, File, Form, Header, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from backend.ask_service import AskService, memory
+from backend.ask_service import AskService, compare_enabled, memory
 from backend.fresh_scenes import (FreshRequest, ProviderError, SceneUnavailable,
                                   backup_for, fetch_chip, offline, resolve_point)
 from backend.services import InvalidImageUpload, SceneNotFound, health_capabilities
@@ -57,7 +58,11 @@ SOURCES = frozenset({'warmup','demo-check'})  # finale-morning tooling, so its t
 @router.post('/ask',response_model=Answer)
 async def ask(body:AskRequest,request:Request,x_satquery_source:Annotated[str|None,Header()]=None):
     try:  # eval/warmup.py and eval/demo_check.py send X-SatQuery-Source; only these exact values are recorded
-        return await service(request).ask(body,source=x_satquery_source if x_satquery_source in SOURCES else None)
+        runtime=service(request)
+        answer=await runtime.ask(body,source=x_satquery_source if x_satquery_source in SOURCES else None)
+        if not (compare_enabled() and request.query_params.get('compare')=='1'): return answer
+        # SATQUERY_COMPARE: SatQuery's answer unchanged, plus a separate display-only plain-model field
+        return JSONResponse({**jsonable_encoder(answer),'compare_plain':await runtime.compare(body,answer)})
     except SceneNotFound as error: raise HTTPException(404,str(error)) from error
     except (InvalidImageUpload,ValueError) as error: raise HTTPException(422,str(error)) from error
     except (TraceIntegrityError,OSError) as error:
@@ -212,4 +217,4 @@ def health(request:Request):
             'disabled_by_decision':disabled,'unavailable_on_host':host_limits,'capability_checks':checks,
             'schema_version':SCHEMA_VERSION,'code_commit':runtime.commit,'tools_loaded':loaded,
             'tools_registered':list(runtime.registry.names()),'timeout_s':runtime.config.timeout,
-            'packs':['worldcover','sen1floods11-hand-v1'],**memory()}
+            'packs':['worldcover','sen1floods11-hand-v1'],**({'compare':True} if compare_enabled() else {}),**memory()}

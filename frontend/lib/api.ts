@@ -194,10 +194,12 @@ export interface AskAnswer {
   primary: { tool: string; tool_version?: string; value: Record<string, unknown> } | null;
   evidence: AskEvidence[];
   trace_id: string;
+  // Only with SATQUERY_COMPARE=1 and ?compare=1: plain base model, display-only.
+  compare_plain?: { outcome: "answered" | "not_run"; text?: string; reason?: string };
 }
 
-export function askScene(question: string, scene_ref: AskSceneRef, second_scene_ref?: AskSceneRef) {
-  return request<AskAnswer>("/ask", {
+export function askScene(question: string, scene_ref: AskSceneRef, second_scene_ref?: AskSceneRef, compare = false) {
+  return request<AskAnswer>(compare ? "/ask?compare=1" : "/ask", {
     method: "POST", body: JSON.stringify({ question, scene_ref, second_scene_ref }),
   });
 }
@@ -260,5 +262,6 @@ export function getAskHealth() {
     unavailable_on_host: Record<string, string>;
     disabled_by_decision: Record<string, string>;
     capability_checks: Record<string, { available: boolean; reason_code: string | null }>;
+    compare?: boolean;
   }>("/health");
 }

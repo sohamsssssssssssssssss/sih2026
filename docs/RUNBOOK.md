@@ -43,6 +43,16 @@ export SATQUERY_COUNT_ABSTAIN=1 SATQUERY_FUSION=1 SATQUERY_CHANGE=0
 
 The soak and `make demo-check` must pass with this set and with all flags off (`unset` the three variables).
 
+### Optional: compare with a plain AI (`SATQUERY_COMPARE`, default off)
+
+`export SATQUERY_COMPARE=1` before `scripts/run-demo.sh` adds a **Compare with a plain AI** checkbox on Ask. With it ticked, after SatQuery answers, the same question and image go to the resident base Qwen2.5-VL-3B with its adapters disabled (`model.disable_adapter()`, no second model load). There are no gates, no abstention, no router and no prompt suffix: the question is sent verbatim, greedy, at the base-Qwen VQA limit of 50 new tokens (`models/qwen_vl/model.py` `MAX_NEW_TOKENS`). It runs after SatQuery's answer, never in parallel, through the shared model lock.
+
+The result shows two columns, **SatQuery** (answer, badges, trust panel) and **Plain model — no checks, no gates**, which carries the fixed note "Same base model without SatQuery's adapters, gates or abstention. For comparison only." The plain reply is shown verbatim, including when it agrees or is right. It is display-only: it never becomes SatQuery's answer and never feeds the gate, router or abstention. It is recorded as a separate `compare_plain` trace event (model id, adapters disabled, token limit, latency, reply). With the flag off, `/ask` and `/health` are unchanged and `?compare=1` is ignored.
+
+The soak exercises it when run with `SATQUERY_COMPARE=1`: it ticks the checkbox and fails unless every question also gets a plain answer.
+
+**Memory result (11 Dec 2026, no restart, not clean: Claude desktop, Electron, Spotify, Safari, WhatsApp, Wispr Flow and two Claude Code sessions open):** with `SATQUERY_COMPARE=1`, 30/30 answered and 30/30 plain comparisons ran; minimum free memory 873,086,976 B (0.81 GiB) vs floor 1.44 GiB: **FAIL**. The same soak with compare off, minutes later on the same open apps, also failed: 1,187,069,952 B (1.11 GiB). Free memory before the servers started was 6.31 GiB for the compare-on run (straight after `next build`) and 8.88 GiB for the off run, and swap grew by about 1.7 GB between them, so this is not a controlled comparison. Sampled peak MPS driver memory was 8.60 GiB in both runs. Compare adds about 2 to 4 s per question (warm means 3.7 to 5.6 s against 1.8 to 3.1 s). **Keep `SATQUERY_COMPARE` off at the finale** unless a clean-restart soak with it on stays above the floor.
+
 ## DEMO SETUP
 
 Quit Antigravity, Claude Desktop, OpenCode, VS Code, Cursor, Windsurf, other agent sessions, Docker/OrbStack, Ollama, and extra applications. Keep Terminal or iTerm, Finder, and one browser. The controlling terminal session may have claude-mem helpers. Record those helpers during a memory check.

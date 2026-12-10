@@ -5,6 +5,7 @@ import {
   API_URL, askScene, fetchAskScene, getAskCapabilities, getAskHealth, getAskPreview, getAskTrace, uploadAskScene,
   type AskAnswer, type AskSceneRef, type FreshSceneInput, type ScenePreview,
 } from "@/lib/api";
+import { COMPARE, PlainColumn } from "./ComparePlain";
 import { TrustPanel } from "./TrustPanel";
 
 type Scene = { label: string; ref: AskSceneRef } | { label: string; fixture: string };
@@ -257,6 +258,14 @@ export function AskWorkspace() {
   const [preview, setPreview] = useState<ScenePreview>();
   const [fallback, setFallback] = useState<string>();
   const [previewError, setPreviewError] = useState<string>();
+  const [compareAvailable, setCompareAvailable] = useState(false);
+  const [compare, setCompare] = useState(false);
+  useEffect(() => {
+    let active = true;
+    getAskHealth().then((health) => { if (active) setCompareAvailable(health.compare === true); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+  const withCompare = compareAvailable && compare;
 
   async function run(input: Pick<Example, "scene" | "question" | "second">) {
     if (busy || !input.question.trim()) return;
@@ -282,12 +291,12 @@ export function AskWorkspace() {
           }
           setBusy("Asking…");
           const secondary = input.second ? await resolveScene(scenes[input.second]) : undefined;
-          result = await askScene(input.question.trim(), fresh.scene_ref, secondary);
+          result = await askScene(input.question.trim(), fresh.scene_ref, secondary, withCompare);
         }
       } else {
         const primary = await resolveScene(scenes[input.scene]);
         const secondary = input.second ? await resolveScene(scenes[input.second]) : undefined;
-        result = await askScene(input.question.trim(), primary, secondary);
+        result = await askScene(input.question.trim(), primary, secondary, withCompare);
         previewTask = getAskPreview(primary).then(setPreview)
           .catch((err) => setPreviewError(`Preview unavailable. ${describeError(err)}`));
       }
@@ -383,12 +392,26 @@ export function AskWorkspace() {
             <label className="grid gap-1 text-sm font-medium">Question
               <textarea rows={2} required maxLength={2000} className={field} value={question} onChange={(e) => setQuestion(e.target.value)} />
             </label>
+            {compareAvailable && (
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />
+                {COMPARE.toggle}
+              </label>
+            )}
             <button type="submit" disabled={!question.trim()} className="w-fit rounded-full bg-cobalt px-5 py-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 disabled:opacity-60">Ask</button>
           </fieldset>
           {busy && <p role="status" className="mt-2 text-sm text-deepgray">{busy}</p>}
           {error && <p role="alert" className="mt-2 text-sm text-error">{error}</p>}
         </form>
-        {answer && <AskResult key={answer.trace_id} answer={answer} trace={trace} traceError={traceError} preview={preview} fallback={fallback} previewError={previewError} />}
+        {answer && (answer.compare_plain ? (
+          <div className="grid gap-4 xl:grid-cols-2">
+            <div className="min-w-0">
+              <h2 className="mb-2 text-sm font-semibold">{COMPARE.satquery}</h2>
+              <AskResult key={answer.trace_id} answer={answer} trace={trace} traceError={traceError} preview={preview} fallback={fallback} previewError={previewError} />
+            </div>
+            <div className="min-w-0 xl:pt-7"><PlainColumn plain={answer.compare_plain} /></div>
+          </div>
+        ) : <AskResult key={answer.trace_id} answer={answer} trace={trace} traceError={traceError} preview={preview} fallback={fallback} previewError={previewError} />)}
       </div>
       <AskCapabilities />
     </div>

@@ -25,6 +25,9 @@ NO_ACCELERATOR_ERROR = (
 )
 
 
+MAX_NEW_TOKENS = 50  # base-Qwen VQA limit; the SATQUERY_COMPARE plain call uses the same
+
+
 class QwenVLModel(Model):
     """Frozen Qwen2.5-VL-3B-Instruct model for zero-shot VQA."""
 
@@ -34,7 +37,7 @@ class QwenVLModel(Model):
     def isolated(self):
         return not mac_adapters.enabled()
 
-    def __init__(self, model_id: str = version, max_new_tokens: int = 50) -> None:
+    def __init__(self, model_id: str = version, max_new_tokens: int = MAX_NEW_TOKENS) -> None:
         self.model_id = model_id
         self.max_new_tokens = max_new_tokens
         self._model: Any | None = None
