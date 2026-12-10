@@ -5,7 +5,7 @@
 ## Finale morning
 
 1. Restart the Mac. Don't open Codex, Antigravity, Claude Desktop, Spotify, Docker/OrbStack, Ollama or other agent sessions. Keep only Terminal and one browser.
-2. In Terminal, check that ports 3000 and 8000 are free, then start the demo in the shared profile:
+2. In Terminal, check that ports 3000 and 8000 are free, then start the demo in the shared profile. The frontend was built once at the freeze with `make build-frontend`; the launcher serves that build and does not rebuild (a build just before the model loads costs memory). If it prints `WARNING: the frontend build is older than these sources`, stop and run `make build-frontend` first:
 
    ```bash
    cd ~/sih2026-integ
@@ -71,7 +71,7 @@ Ports 3000 and 8000 must be free before launch. Use the backend environment from
 
 ## Start and warm up
 
-1. From the checkout, run `bash scripts/run-demo.sh`. It builds the frontend, checks that the build produced `frontend/.next/BUILD_ID`, then starts the backend and runs `next start`. It checks both ports before and after the build and prints the Ask URL after both servers respond. Set `SATQUERY_VQA_MLX=0` to turn off the pinned backend worker, which is enabled by default and warms up before the backend serves. Use `bash scripts/run-demo.sh --dev` for hot reload. Next.js puts development output in `frontend/.next/dev` and can regenerate the route type imports when switching modes.
+1. From the checkout, run `bash scripts/run-demo.sh`. It serves the existing production build (`frontend/.next/BUILD_ID`) and builds only if there is none or with `--rebuild`; it warns if the build is older than the frontend sources. Build once with `make build-frontend`. It then starts the backend and runs `next start`. It checks both ports before and after the build and prints the Ask URL after both servers respond. Set `SATQUERY_VQA_MLX=0` to turn off the pinned backend worker, which is enabled by default and warms up before the backend serves. Use `bash scripts/run-demo.sh --dev` for hot reload. Next.js puts development output in `frontend/.next/dev` and can regenerate the route type imports when switching modes.
 2. Open [Ask](http://127.0.0.1:3000/ask) in the single browser. Confirm that Single-image VQA is available. If the worker is unavailable, check the backend startup log and the paths above.
 3. Upload the bundled `tests/fixtures/punjab-s2.tif` and ask “Are there roads in the image?” Confirm that the result displays its experimental label.
 4. Clear the selected scene, enter Ludhiana, choose Sentinel-2, and select 2026-10-01 through 2026-11-17. Ask “What is the land cover?” Confirm the Live scene badge or read the cached-fallback message.

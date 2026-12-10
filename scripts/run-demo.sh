@@ -2,10 +2,14 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# Default: serve the existing production build (build once with `make build-frontend`).
+# --rebuild: build first. --dev: next dev with hot reload.
+rebuild=0
 case "$*" in
   "") frontend_command=start ;;
+  --rebuild) frontend_command=start; rebuild=1 ;;
   --dev) frontend_command=dev ;;
-  *) echo 'Usage: bash scripts/run-demo.sh [--dev]' >&2; exit 2 ;;
+  *) echo 'Usage: bash scripts/run-demo.sh [--rebuild | --dev]' >&2; exit 2 ;;
 esac
 
 if [[ ! -x .venv/bin/python || ! -f frontend/node_modules/next/dist/bin/next ]]; then
@@ -34,10 +38,24 @@ if [[ "${SATQUERY_MAC_ADAPTERS:-0}" == 1 ]]; then
 fi
 
 if [[ "$frontend_command" == start ]]; then
-  npm --prefix frontend run build
-  if [[ ! -s frontend/.next/BUILD_ID ]]; then
-    echo 'Production build missing frontend/.next/BUILD_ID. Check the build output above.' >&2
-    exit 1
+  if (( rebuild )) || [[ ! -s frontend/.next/BUILD_ID ]]; then
+    npm --prefix frontend run build
+    if [[ ! -s frontend/.next/BUILD_ID ]]; then
+      echo 'Production build missing frontend/.next/BUILD_ID. Check the build output above.' >&2
+      exit 1
+    fi
+  else
+    # Sources the build reads; tests and e2e specs do not change the served UI.
+    stale=$(cd frontend && find app components lib animation public next.config.ts package.json package-lock.json \
+      tsconfig.json tailwind.config.ts postcss.config.mjs components.json -newer .next/BUILD_ID -type f \
+      ! -name '*.test.ts' ! -name '*.test.tsx' ! -path 'public/maplibre/*' 2>/dev/null | head -5)
+    if [[ -n "$stale" ]]; then
+      echo 'WARNING: the frontend build is older than these sources, so the UI served is stale:' >&2
+      echo "$stale" | sed 's/^/  frontend\//' >&2
+      echo 'Run `make build-frontend` (or launch with --rebuild) to serve the current UI.' >&2
+    else
+      echo "Serving the existing frontend build ($(cat frontend/.next/BUILD_ID))."
+    fi
   fi
 else
   npm --prefix frontend run copy-maplibre-worker

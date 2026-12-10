@@ -13,7 +13,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: process.env.SATQUERY_E2E_USE_RUNNING_DEMO === "1" ? undefined : {
-    command: "bash ../scripts/run-demo.sh",
+    command: "bash ../scripts/run-demo.sh --rebuild",  // e2e tests the current sources
     env: { SATQUERY_VQA_MLX: process.env.SATQUERY_VQA_MLX ?? "0" },
     url: "http://127.0.0.1:3000/ask",
     reuseExistingServer: false,

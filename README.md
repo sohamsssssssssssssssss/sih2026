@@ -112,7 +112,7 @@ Sentinel-2 selects the least-cloudy matching Earth Search item. Its scene-level 
 
 If a provider is unavailable, Ask identifies and analyses a separate cached scene for the selected sensor. The [backup manifest](data/fresh-backups/manifest.json) lists the five chips, bounding boxes in WGS84 longitude/latitude, acquisition dates, source item IDs, and SHA-256 checksums. Live acquisition has a 20-second overall deadline including STAC and all bands. Override it in seconds with `SATQUERY_LIVE_FETCH_TIMEOUT`. On expiry, Ask shows a cached scene for the requested place when available, with its acquisition date. Run `SATQUERY_OFFLINE=1 bash scripts/run-demo.sh` to verify the fallback without contacting providers. In offline mode, the place-name field accepts the matching backup names or decimal coordinates. A working provider with no matching scene yields a no-scene message.
 
-The launcher builds the frontend and starts it in production mode. Use `bash scripts/run-demo.sh --dev` for hot reload. The API runs on port 8000. Stop both servers with Ctrl+C.
+The launcher serves the production frontend build, building it only if none exists (`make build-frontend` or `--rebuild` to rebuild). Use `bash scripts/run-demo.sh --dev` for hot reload. The API runs on port 8000. Stop both servers with Ctrl+C.
 
 With Google Chrome installed, stop any running demo and run `npm --prefix frontend run test:e2e` to exercise the local examples, upload, and live STAC flow. Playwright starts a production demo and writes screenshots to [Prompt 17 screenshots](docs/screens/p17/). Run `SATQUERY_OFFLINE=1 npm --prefix frontend run test:e2e -- --grep "offline fallback"` to exercise the offline case.
 

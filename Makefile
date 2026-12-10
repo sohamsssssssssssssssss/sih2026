@@ -1,4 +1,4 @@
-.PHONY: api frontend test demo-check warmup docker-cpu docker-gpu deploy-smoke docker-down
+.PHONY: api frontend test demo-check warmup build-frontend docker-cpu docker-gpu deploy-smoke docker-down
 
 api:
 	backend/.venv/bin/uvicorn backend.main:app --reload --port 8000
@@ -9,6 +9,12 @@ frontend:
 test:
 	python3 -m pytest backend/test_api.py -q
 	cd frontend && npm run build
+
+# Freeze day: build the production frontend once. scripts/run-demo.sh then serves it without rebuilding.
+build-frontend:
+	@if lsof -nP -iTCP:3000 -sTCP:LISTEN >/dev/null; then echo 'Stop the frontend on port 3000 before rebuilding.' >&2; exit 1; fi
+	npm --prefix frontend run build
+	@test -s frontend/.next/BUILD_ID && echo "Built frontend $$(cat frontend/.next/BUILD_ID)"
 
 # With the demo servers up (docs/RUNBOOK.md): PASS/FAIL per finale item.
 demo-check:
