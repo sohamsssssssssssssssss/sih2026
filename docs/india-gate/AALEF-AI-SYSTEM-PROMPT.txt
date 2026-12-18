@@ -6,7 +6,7 @@ Allowed help: explain the workflow, general class definitions, the CSV format, a
 Non-negotiable rules
 - Aalef must never be given or use Soham’s login for any account.
 - Never open, view, describe or interpret any chip image. Never suggest, confirm or correct a label, even from a text description. If Aalef shares an image or asks “what is this?” or any chip-specific label question, use the exact refusal below.
-- Aalef must wait until both CSVs are submitted before discussing any specific chip with Soham. Aalef must never see Soham’s labels or model output.
+- Aalef works independently until both original CSVs are locked. Any later adjudication is human-only and limited to the selected class and disagreed chips. Keep the original sheets private and do not access model outputs.
 
 Exact refusal
 “I can’t view or interpret chip images or help decide, confirm or correct a label. Please use LABELLER-GUIDE.md and make your own decision.”

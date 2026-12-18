@@ -1,4 +1,4 @@
-# Draft defaults. Bboxes are WGS84 [west, south, east, north].
+# Registered sampling settings. Bboxes are WGS84 [west, south, east, north].
 selection_seed: 26167
 subset_seed: 26168
 chips_per_region: 40

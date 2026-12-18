@@ -24,24 +24,34 @@ def cohen_kappa(left, right):
 
 
 def agreement(sam_rows, aalef_rows):
-    pairs = [(sam_rows[chip], aalef) for chip, aalef in aalef_rows.items()]
-    included = [(sam, aalef) for sam, aalef in pairs
+    pairs = [(chip, sam_rows[chip], aalef) for chip, aalef in aalef_rows.items()]
+    included = [(chip, sam, aalef) for chip, sam, aalef in pairs
                 if sam["cloud_or_nodata"] == aalef["cloud_or_nodata"] == "0"]
     result = {}
-    for field in (*(f"{name}_present" for name in CLASSES), "dominant_class"):
-        known = [(sam[field], aalef[field]) for sam, aalef in included
-                 if sam[field] not in {"?", ""} and aalef[field] not in {"?", ""}]
-        left, right = zip(*known) if known else ((), ())
-        if field == "dominant_class":
-            dominant = {"agreement": sum(a == b for a, b in known) / len(known) if known else None,
-                        "n": len(known)}
-        else:
-            result[field.removesuffix("_present")] = {
-                "kappa": cohen_kappa(left, right), "n": len(known),
-                "sam_positive": left.count("1"), "aalef_positive": right.count("1"),
-            }
+    for name in CLASSES:
+        field = f"{name}_present"
+        known = [(chip, sam[field], aalef[field]) for chip, sam, aalef in included
+                 if sam[field] in {"0", "1"} and aalef[field] in {"0", "1"}]
+        _, left, right = zip(*known) if known else ((), (), ())
+        kappa = cohen_kappa(left, right)
+        supported = min(left.count("1"), left.count("0"), right.count("1"), right.count("0")) >= 5
+        status = "sufficient"
+        review = []
+        if not supported or kappa is None:
+            status = "insufficient_support"
+        elif kappa < 0.60:
+            status = "adjudicate"
+            review = sorted(chip for chip, sam, aalef in known if sam != aalef)
+        result[name] = {"kappa": kappa, "n": len(known), "sam_positive": left.count("1"),
+                        "aalef_positive": right.count("1"), "status": status,
+                        "adjudication_chip_ids": review}
+
+    dominant = [(sam["dominant_class"], aalef["dominant_class"]) for _, sam, aalef in included
+                if sam["dominant_class"] in CLASSES and aalef["dominant_class"] in CLASSES]
     return {"subset_n": len(pairs), "excluded_n": len(pairs) - len(included),
-            "per_class": result, "dominant_class": dominant}
+            "per_class": result,
+            "dominant_class": {"agreement": sum(a == b for a, b in dominant) / len(dominant) if dominant else None,
+                               "n": len(dominant)}}
 
 
 def main(argv=None):

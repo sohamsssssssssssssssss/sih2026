@@ -46,14 +46,18 @@ def validate(path, labeller, chip_ids):
                 raise ValueError(f"{line}: duplicate chip_id {chip!r}")
             if row["labeller"] != labeller:
                 raise ValueError(f"{line}: labeller must be {labeller}")
-            for field in PRESENCE:
-                if row[field] not in {"1", "0", "?"}:
-                    raise ValueError(f"{line}: {field} must be 1, 0 or ?")
             if row["cloud_or_nodata"] not in {"1", "0"}:
                 raise ValueError(f"{line}: cloud_or_nodata must be 1 or 0")
-            dominant = row["dominant_class"]
-            if dominant not in {"?", ""} and (dominant not in CLASSES or row[f"{dominant}_present"] != "1"):
-                raise ValueError(f"{line}: dominant_class must be blank, ? or a class marked present")
+            if row["cloud_or_nodata"] == "1":
+                if any(row[field] for field in (*PRESENCE, "dominant_class")):
+                    raise ValueError(f"{line}: excluded rows require blank presence and dominant_class cells")
+            else:
+                for field in PRESENCE:
+                    if row[field] not in {"1", "0", "?"}:
+                        raise ValueError(f"{line}: {field} must be 1, 0 or ?")
+                dominant = row["dominant_class"]
+                if dominant not in {"?", ""} and (dominant not in CLASSES or row[f"{dominant}_present"] != "1"):
+                    raise ValueError(f"{line}: dominant_class must be blank, ? or a class marked present")
             rows[chip] = row
     if missing := expected - rows.keys():
         raise ValueError(f"Missing chip_ids: {', '.join(sorted(missing))}")

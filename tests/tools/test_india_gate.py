@@ -119,8 +119,8 @@ def test_validate_rejects_bad_rows_or_header(tmp_path, fault, error):
 def test_validate_accepts_uncertainty_and_exclusion(tmp_path):
     path = tmp_path / "sam.csv"
     rows = [filled(CHIPS[0], dominant_class="", trees_present="?"),
-            filled(CHIPS[1], **dict.fromkeys(sheet.PRESENCE, "?"),
-                   cloud_or_nodata="1", dominant_class="?", note="Cloud, cannot see ground")]
+            filled(CHIPS[1], **dict.fromkeys(sheet.PRESENCE, ""),
+                   cloud_or_nodata="1", dominant_class="", note="Cloud, cannot see ground")]
     write_rows(path, rows)
     assert sheet.validate(path, "sam", CHIPS[:2]) == dict(zip(CHIPS[:2], rows))
 
@@ -152,9 +152,40 @@ def test_agreement_pairs_by_id_and_omits_unknowns_and_flags():
     result = agree.agreement(sam, aalef)
     assert result["subset_n"] == 4 and result["excluded_n"] == 1
     assert result["per_class"]["trees"] == {
-        "kappa": 0.0, "n": 2, "sam_positive": 1, "aalef_positive": 2
+        "kappa": 0.0, "n": 2, "sam_positive": 1, "aalef_positive": 2,
+        "status": "insufficient_support", "adjudication_chip_ids": [],
     }
     assert result["dominant_class"] == {"agreement": 0.5, "n": 2}
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("trees_present", "?"), ("water_present", "0"), ("built_present", "1"),
+    ("dominant_class", "?"),
+])
+def test_excluded_class_cells_must_be_blank(tmp_path, field, value):
+    path = tmp_path / "sam.csv"
+    row = filled(CHIPS[0], **dict.fromkeys(sheet.PRESENCE, ""),
+                 cloud_or_nodata="1", dominant_class="")
+    row[field] = value
+    write_rows(path, [row])
+    with pytest.raises(ValueError, match="excluded rows require blank"):
+        sheet.validate(path, "sam", CHIPS[:1])
+
+
+@pytest.mark.parametrize(("left", "right", "status", "mismatches"), [
+    ("1111100000", "1101010010", "adjudicate", [3, 5, 6, 9]),
+    ("1111100000", "0111110000", "sufficient", []),
+    ("1111100000", "1111100000", "sufficient", []),
+])
+def test_agreement_identifies_only_supported_disagreements(left, right, status, mismatches):
+    ids = [f"IG-example-{index:04d}" for index in range(1, 11)]
+    sam = {chip: filled(chip, trees_present=value, dominant_class="")
+           for chip, value in zip(ids, left)}
+    aalef = {chip: filled(chip, "aalef", trees_present=value, dominant_class="")
+             for chip, value in zip(ids, right)}
+    result = agree.agreement(sam, aalef)["per_class"]["trees"]
+    assert result["status"] == status
+    assert result["adjudication_chip_ids"] == [ids[index - 1] for index in mismatches]
 
 
 def test_offline_cli_workflow_and_guarded_stubs(tmp_path, capsys):
