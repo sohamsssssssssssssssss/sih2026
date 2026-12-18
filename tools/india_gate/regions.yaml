@@ -1,0 +1,14 @@
+# Draft defaults. Bboxes are WGS84 [west, south, east, north].
+selection_seed: 26167
+subset_seed: 26168
+chips_per_region: 40
+min_spacing_km: 2
+regions:
+  bengaluru: [77.40, 12.80, 77.75, 13.10]
+  dhanbad: [86.25, 23.65, 86.60, 23.94]
+  kanpur: [80.10, 26.30, 80.48, 26.57]
+  leh: [77.40, 34.01, 77.80, 34.28]
+  loktak: [93.67, 24.43, 93.96, 24.69]
+  rameswaram: [79.18, 9.18, 79.43, 9.34]
+  satpura: [78.22, 22.35, 78.60, 22.65]
+  visakhapatnam: [83.02, 17.58, 83.36, 17.89]

@@ -90,3 +90,6 @@ confidence-count-v1-private/
 change-v2-repro-private/
 /results/change-v2-repro/**/*.pt
 /results/change-v2-repro/**/*.npz
+
+/data/india-gate/
+/labels/india-gate/
