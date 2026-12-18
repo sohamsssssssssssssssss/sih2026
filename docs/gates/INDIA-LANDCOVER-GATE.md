@@ -1,6 +1,6 @@
 # India land-cover gate
 
-**DRAFT — not sealed until Soham approves and it is committed with a SEALED line**
+SEALED: 2026-12-19 by Soham. No chip built or viewed, model not run, at time of sealing.
 
 ## Question
 
