@@ -38,7 +38,7 @@ export SATQUERY_COUNT_ABSTAIN=1 SATQUERY_FUSION=1 SATQUERY_CHANGE=0
 
 | Flag | What it does | Gate |
 | --- | --- | --- |
-| `SATQUERY_COUNT_ABSTAIN=1` | Counting answers "Low confidence: count not given." (status `abstained_low_confidence`) when the frozen abstention rule says the count is unreliable. No probability is shown. | CONFIDENCE-COUNT-V1: abstention passed, calibration failed ([ANALYSIS](../results/confidence-count-v1/ANALYSIS.md), [erratum](../results/confidence-count-v1/ERRATUM.md)) |
+| `SATQUERY_COUNT_ABSTAIN=1` | Counting answers "Low confidence: count not given." (status `abstained_low_confidence`) when the frozen abstention rule says the count is unreliable. No probability is shown. | CONFIDENCE-COUNT-V1 failed. Its fallback rule allows abstention to ship with the probability field empty. [Analysis](../results/confidence-count-v1/ANALYSIS.md) · [Erratum](../results/confidence-count-v1/ERRATUM.md) |
 | `SATQUERY_FUSION=1` | On a cloudy optical scene (cloud above 50%) that also has Sentinel-1, land cover is answered from S1+S2 late fusion instead of the S1-only reroute. Labelled outside tested domain, unverified; scores uncalibrated. Needs `local-models/fusion-v1/` (hash-pinned). | FUSION-V1: PASS on BigEarthNet Europe under simulated cloud ([ANALYSIS](../results/fusion-v1/ANALYSIS.md)) |
 | `SATQUERY_CHANGE=0` | Two-scene change questions keep refusing. The Ask UI cannot pick a second scene, so change is API-only, and the model misreads brightness offsets as change ([guard](change-v2-guard.md)). Set to 1 only for API tests, with two scenes from one product and processing baseline. Needs `local-models/change-v2/` (hash-pinned). | CHANGE-V2: PASS on OSCD non-India cities, reproduced ([README](../results/change-v2-repro/README.md)) |
 

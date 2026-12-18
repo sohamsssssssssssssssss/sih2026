@@ -52,7 +52,7 @@ remains the historical record for the earlier analysis.
 ## 18 Nov 2026
 
 - **T15 flood U-Net parked.** Soham parked the U-Net after S1-only scored 0.897 on eight chips (gate >0.9). T15d D1 failed: S1+S2 scored 0.965 on eight chips but 0.744 on the worst chip (required >0.95). S2 alone scored 0.842 on that chip. D2 points to the pipeline under the registered rule. The cause remains unresolved. References: preregistration `7daad8d`, diagnostic branch and report-reader reference `7fd5d12`, and parked note `f72523f`. Resume only by Soham's decision.
-- **Flood answers use per-scene Otsu.** `flood-otsu` remains `experimental_unvalidated`. The fixed method scored 0.631 India-test IoU against its 0.65 gate. Shipped B1 scored 0.704. The Otsu method was not tuned and no threshold was relaxed.
+- **Flood answers use Otsu on the supplied scene/window.** Ask supplies an event stack for flood-pack chips. In T07c, the fixed method pooled unlabeled imagery by event across splits and failed at 0.6313 India-test IoU against 0.65. B1 scored 0.704. The method remains `experimental_unvalidated` and its thresholds stayed fixed. [T07c results at `7ffe130`](../../outputs/T07c-flood.md) · [Live flood-pack window](../../backend/ask_scenes.py#L338-L345)
 
 ## 18 Nov 2026 — Change QA disabled
 

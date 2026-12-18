@@ -84,24 +84,23 @@ On 1,000 fresh DIOR test pairs, the counting adapter gets 73.5% exact against 31
 ## Failure modes and trust
 
 **19. Your flood tool fails its own gate. Why show it at all?**
-It is labelled experimental: India-test IoU 0.631 against a 0.65 gate, and we did not tune it after seeing the result. The answer text says "water alone does not establish flooding". The test set is 14 chips from a single event, so we cannot estimate error on a new flood. The learned U-Net is parked after missing its gates.
-Source: integ:outputs/T07c-flood.md:3, :21, :28; integ:docs/plan/DECISIONS.md:54-55; integ:docs/plan/E2E_ACCEPTANCE.md:95
+It is labelled experimental and the answer says "water alone does not establish flooding". T07c failed at 0.6313 India-test IoU against 0.65. It pooled unlabeled imagery by event across splits before scoring 14 test chips from one flood on 12 Aug 2016. Performance on an independent flood event remains unmeasured. Live Ask thresholds the supplied scene/window and uses an event stack for chips from the flood pack. The learned U-Net is parked after missing its gates.
+[T07c protocol and results at `7ffe130`](../../outputs/T07c-flood.md) · [Live flood-pack window](../../backend/ask_scenes.py#L338-L345) · [Parked U-Net](../plan/DECISIONS.md#L54)
 
 **20. What confidence does the product report, and how should a judge read the scores?**
 The API returns `confidence: null`. The land-cover model shows relative evidence of class presence and labels each output “uncalibrated score”. The value has no probability or area-fraction interpretation.
 Source: integ:core/tools/landcover.py; integ:docs/plan/E2E_ACCEPTANCE.md; [India promotion decision on `feature/ben-landcover` at `90ccde3`](https://github.com/sohamsssssssssssssssss/sih2026/blob/90ccde3aa4c4d6eb0ee6e7d2d8591e4b792d905a/results/landcover-india-promotion/DECISION.md)
 
 **21. What does the system refuse, and why?**
-It refuses scenes outside the India box [68, 6, 98, 38], optical scenes over 50% cloud (and suggests S1; with `SATQUERY_FUSION=1`, land cover on an S1+S2 scene is answered by fusion instead), scenes over 50% nodata, and all change questions (with the finale flags, `SATQUERY_CHANGE=0`). It also withholds counts the frozen CONFIDENCE-COUNT-V1 rule marks low confidence. These thresholds are marked PROVISIONAL: they are guards, not calibrated cutoffs.
-Source: integ:core/gate.py:12-16; integ:docs/plan/E2E_ACCEPTANCE.md:11-13
+Ask refuses georeferenced scenes outside the India box [68, 6, 98, 38] or above 50% nodata. Reported cloud above 50% blocks optical-only requests. For paired S1+S2 land cover over that threshold, Ask can reroute to S1 in monsoon mode or use fusion when `SATQUERY_FUSION=1` and the fusion tool is available. The finale refuses change questions (`SATQUERY_CHANGE=0)) and withholds low-confidence counts under the CONFIDENCE-COUNT-V1 fallback rule. These thresholds are provisional.
+[Routing checks](../../core/gate.py#L151) · [HTTP acceptance](../plan/E2E_ACCEPTANCE.md#L11) · [Counting abstention analysis](../../results/confidence-count-v1/ANALYSIS.md)
 
 **22. Your cloud check: does it measure cloud in the chip?**
 No. It uses the scene-level `eo:cloud_cover` from the STAC catalogue for the whole Sentinel-2 tile, not the 120×120 chip. When a patch has no cloud metadata, the answer says "Cloud cover not checked".
 Source: integ:docs/plan/E2E_ACCEPTANCE.md:17, :20; integ:README.md:95
 
 **23. Why should a scientist trust any single answer?**
-Every answer records which tool, version and checkpoint ran, and which gates fired, in a SHA-256 hash-chained trace that can be verified. Live and cached results are labelled separately. Trust comes from that audit trail, not from the model's accuracy, which is still experimental for every tool.
-Source: integ:docs/plan/E2E_ACCEPTANCE.md:24, :163-172; integ:core/tool_status.json:5-36
+The SHA-256 hash-chained trace records the gate decisions and identifies the tool, version and checkpoint when they ran. Live and cached results are labelled separately. Counting and grounding passed their task gates in their tested domains. Base Qwen VQA serves as unverified and flood Otsu serves experimentally. [HTTP acceptance](../plan/E2E_ACCEPTANCE.md#L163) · [Gate outcomes](../STATUS.md)
 
 **24. What happens without a GPU?**
 Without a supported accelerator, the PyTorch Qwen VQA and Grounding DINO providers report `CUDA_UNAVAILABLE`. On Apple Silicon, the separate MLX worker can serve the pinned B13 adapter in Ask. The finale profile does not load it (`SATQUERY_VQA_MLX=0`), so live VQA there is base Qwen, labelled outside tested domain, unverified. Land cover, flood and optical-SAR run on CPU.
@@ -124,6 +123,8 @@ Source: integ:docs/plan/DECISIONS.md:57-66; integ:docs/hypotheses/T13b.md; integ
 **28. Is optical-SAR "fusion" a learned model?**
 The optical-SAR tool is not: it reports deterministic Sentinel-2 indices and Sentinel-1 backscatter summaries on co-registered inputs. Separately, a learned S1+S2 fusion model (late fusion) has been evaluated on BigEarthNet under simulated cloud, and it passed its pre-registered gate (FUSION-V1; the gain over S2-only grows with cloud cover). Caveats: late fusion averages two separately trained models, so part of the gain may be an ensemble effect; and the evaluation used simulated opaque cloud, Europe rather than India, and one training seed. It is wired into the app behind `SATQUERY_FUSION` (on for the finale). It fires only for a land-cover question on an S1+S2 scene with cloud above 50%, and it is labelled outside tested domain, unverified. It is not demoed live (see 36).
 Source: integ:README.md:19; integ:docs/research/ps-requirement-gap-matrix.md:13; integ:core/tool_status.json:18; integ:results/fusion-v1/ANALYSIS.md
+
+General questions on fresh S1-only rasters fail before inference because the VQA pixel loader needs an optical display image. Counting and grounding refuse SAR. The finale manifest lists no SAR scene. Ask's flood and change-refusal examples use real Sentinel-1 chips `India_900498` and `India_956930`. [Pixel loader](../../backend/ask_scenes.py#L73-L80) · [Adapter input checks](../../core/adapter_domain.py#L32-L37) · [Finale manifest](../../data/demo/manifest.json) · [Ask examples](../plan/E2E_ACCEPTANCE.md#L18)
 
 ## The failed promotion gate
 
@@ -158,8 +159,8 @@ The 07272 image is in the DIOR-RSVG official test split but not in the grounding
 Source: integ:core/adapter_domain.py; integ:data/demo/manifest.json
 
 **36. Can you show fusion?**
-Not live. Learned S1+S2 late fusion passed FUSION-V1 on BigEarthNet with simulated cloud. It is wired in the app behind `SATQUERY_FUSION`, on for the finale. We don't demo it live because we have no real cloudy S1+S2 India scene, and we won't fake one.
-[FUSION-V1 gate](../gates/FUSION-V1.md) · [Analysis](../../results/fusion-v1/ANALYSIS.md) · [App reproduction](../../results/fusion-v1-wiring/repro.json)
+We show the FUSION-V1 results. The learned S1+S2 model passed on European BigEarthNet imagery under simulated cloud, and `SATQUERY_FUSION` is on for the finale. A qualifying finale pair was not found. The local G4 pack has 1,600 real Indian pairs, none with recorded optical cloud above 50%.
+[FUSION-V1 gate](../gates/FUSION-V1.md) · [Analysis](../../results/fusion-v1/ANALYSIS.md) · [App reproduction](../../results/fusion-v1-wiring/repro.json) · [G4 evidence](../evidence/INDEX.md)
 
 **37. Why does a correct answer say "Low confidence" or "Checks not run"?**
 The heading reports what was checked, not whether the answer happens to be right. The result heading says how far to trust an answer. **Answer**: a validated tool and every gate check passed. **Checks not run: cloud cover, image statistics**: a validated tool (counting or grounding) in its validated domain, where the only gate warnings are checks that could not run, because uploads carry no cloud metadata and these adapters have no band statistics. **Low confidence**: anything weaker, meaning an unvalidated tool (base-Qwen VQA, land cover, flood, fusion), an "outside tested domain, unverified" label, or a warning that fired (heavy cloud, out of distribution, region unknown). **Low confidence, count not given**: the counting abstention. Nothing here makes an answer look more certain than its checks allow: the confidence field stays empty in every case.
