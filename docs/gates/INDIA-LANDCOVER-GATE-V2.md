@@ -1,6 +1,6 @@
 # India land-cover gate v2
 
-**DRAFT -- not sealed**
+SEALED: 2026-12-20 by Soham. Based on build coverage only; no chip viewed, no label, model not run.
 
 Supersedes v1 after coverage failure; see [V1-OUTCOME.md](../india-gate/V1-OUTCOME.md); v1 unchanged. Claims scope: results exclude high-altitude/snow terrain (Leh is dropped).
 
