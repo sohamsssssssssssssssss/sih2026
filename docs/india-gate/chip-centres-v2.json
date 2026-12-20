@@ -1,0 +1,1687 @@
+{
+  "seed": 26167,
+  "chips_per_region": 40,
+  "min_spacing_km": 2,
+  "chips": [
+    {
+      "chip_id": "IG-bengaluru-0001",
+      "region": "bengaluru",
+      "lat": 13.096788268610425,
+      "lon": 77.55244045432725
+    },
+    {
+      "chip_id": "IG-bengaluru-0002",
+      "region": "bengaluru",
+      "lat": 12.990113314484995,
+      "lon": 77.66990534125905
+    },
+    {
+      "chip_id": "IG-bengaluru-0003",
+      "region": "bengaluru",
+      "lat": 12.805349751867288,
+      "lon": 77.71942592473114
+    },
+    {
+      "chip_id": "IG-bengaluru-0004",
+      "region": "bengaluru",
+      "lat": 12.93244232234937,
+      "lon": 77.40655351017783
+    },
+    {
+      "chip_id": "IG-bengaluru-0005",
+      "region": "bengaluru",
+      "lat": 13.099176344257343,
+      "lon": 77.43034447844559
+    },
+    {
+      "chip_id": "IG-bengaluru-0006",
+      "region": "bengaluru",
+      "lat": 12.915834928584985,
+      "lon": 77.65669124311918
+    },
+    {
+      "chip_id": "IG-bengaluru-0007",
+      "region": "bengaluru",
+      "lat": 13.034136357291816,
+      "lon": 77.40513809820156
+    },
+    {
+      "chip_id": "IG-bengaluru-0008",
+      "region": "bengaluru",
+      "lat": 12.876539862456578,
+      "lon": 77.42609623835907
+    },
+    {
+      "chip_id": "IG-bengaluru-0009",
+      "region": "bengaluru",
+      "lat": 12.805264963317692,
+      "lon": 77.66489975617986
+    },
+    {
+      "chip_id": "IG-bengaluru-0010",
+      "region": "bengaluru",
+      "lat": 13.0133449486255,
+      "lon": 77.59997024143745
+    },
+    {
+      "chip_id": "IG-bengaluru-0011",
+      "region": "bengaluru",
+      "lat": 12.866353387935607,
+      "lon": 77.63329409474873
+    },
+    {
+      "chip_id": "IG-bengaluru-0012",
+      "region": "bengaluru",
+      "lat": 12.981550394717033,
+      "lon": 77.48984822762169
+    },
+    {
+      "chip_id": "IG-bengaluru-0013",
+      "region": "bengaluru",
+      "lat": 12.987297749123565,
+      "lon": 77.51353675289057
+    },
+    {
+      "chip_id": "IG-bengaluru-0014",
+      "region": "bengaluru",
+      "lat": 12.885736888825766,
+      "lon": 77.61947320050282
+    },
+    {
+      "chip_id": "IG-bengaluru-0015",
+      "region": "bengaluru",
+      "lat": 12.932745156093288,
+      "lon": 77.7271201331362
+    },
+    {
+      "chip_id": "IG-bengaluru-0016",
+      "region": "bengaluru",
+      "lat": 13.044278029829277,
+      "lon": 77.57715192286742
+    },
+    {
+      "chip_id": "IG-bengaluru-0017",
+      "region": "bengaluru",
+      "lat": 13.099803954581123,
+      "lon": 77.51618786834484
+    },
+    {
+      "chip_id": "IG-bengaluru-0018",
+      "region": "bengaluru",
+      "lat": 12.91377894460839,
+      "lon": 77.60059975900437
+    },
+    {
+      "chip_id": "IG-bengaluru-0019",
+      "region": "bengaluru",
+      "lat": 12.8195314900107,
+      "lon": 77.53551195344106
+    },
+    {
+      "chip_id": "IG-bengaluru-0020",
+      "region": "bengaluru",
+      "lat": 12.95739812432706,
+      "lon": 77.47858900614683
+    },
+    {
+      "chip_id": "IG-bengaluru-0021",
+      "region": "bengaluru",
+      "lat": 12.953900449804665,
+      "lon": 77.57282042539214
+    },
+    {
+      "chip_id": "IG-bengaluru-0022",
+      "region": "bengaluru",
+      "lat": 12.981063119027887,
+      "lon": 77.59711220485532
+    },
+    {
+      "chip_id": "IG-bengaluru-0023",
+      "region": "bengaluru",
+      "lat": 13.03640778196135,
+      "lon": 77.53019070607407
+    },
+    {
+      "chip_id": "IG-bengaluru-0024",
+      "region": "bengaluru",
+      "lat": 13.005059389488531,
+      "lon": 77.4220516480807
+    },
+    {
+      "chip_id": "IG-bengaluru-0025",
+      "region": "bengaluru",
+      "lat": 13.081278938665765,
+      "lon": 77.73075577158689
+    },
+    {
+      "chip_id": "IG-bengaluru-0026",
+      "region": "bengaluru",
+      "lat": 12.838540917944995,
+      "lon": 77.42805944148961
+    },
+    {
+      "chip_id": "IG-bengaluru-0027",
+      "region": "bengaluru",
+      "lat": 12.84447622863917,
+      "lon": 77.67166528031231
+    },
+    {
+      "chip_id": "IG-bengaluru-0028",
+      "region": "bengaluru",
+      "lat": 13.089826536966676,
+      "lon": 77.67496963698525
+    },
+    {
+      "chip_id": "IG-bengaluru-0029",
+      "region": "bengaluru",
+      "lat": 13.09799039315663,
+      "lon": 77.59987081267768
+    },
+    {
+      "chip_id": "IG-bengaluru-0030",
+      "region": "bengaluru",
+      "lat": 12.873900116980131,
+      "lon": 77.47065433730414
+    },
+    {
+      "chip_id": "IG-bengaluru-0031",
+      "region": "bengaluru",
+      "lat": 12.935922562983516,
+      "lon": 77.63020718440004
+    },
+    {
+      "chip_id": "IG-bengaluru-0032",
+      "region": "bengaluru",
+      "lat": 12.855875749130618,
+      "lon": 77.71378791468373
+    },
+    {
+      "chip_id": "IG-bengaluru-0033",
+      "region": "bengaluru",
+      "lat": 12.831625870459444,
+      "lon": 77.4752724963501
+    },
+    {
+      "chip_id": "IG-bengaluru-0034",
+      "region": "bengaluru",
+      "lat": 13.066291338706737,
+      "lon": 77.60210041013693
+    },
+    {
+      "chip_id": "IG-bengaluru-0035",
+      "region": "bengaluru",
+      "lat": 12.926018648311958,
+      "lon": 77.54337572509453
+    },
+    {
+      "chip_id": "IG-bengaluru-0036",
+      "region": "bengaluru",
+      "lat": 13.044242115884856,
+      "lon": 77.7054009901121
+    },
+    {
+      "chip_id": "IG-bengaluru-0037",
+      "region": "bengaluru",
+      "lat": 13.081719511765439,
+      "lon": 77.46257745879625
+    },
+    {
+      "chip_id": "IG-bengaluru-0038",
+      "region": "bengaluru",
+      "lat": 13.002091180236745,
+      "lon": 77.70752101992677
+    },
+    {
+      "chip_id": "IG-bengaluru-0039",
+      "region": "bengaluru",
+      "lat": 12.999055500521017,
+      "lon": 77.44683416261155
+    },
+    {
+      "chip_id": "IG-bengaluru-0040",
+      "region": "bengaluru",
+      "lat": 12.907067224831211,
+      "lon": 77.70100376851978
+    },
+    {
+      "chip_id": "IG-dhanbad-0001",
+      "region": "dhanbad",
+      "lat": 23.91490916574314,
+      "lon": 86.31473004981191
+    },
+    {
+      "chip_id": "IG-dhanbad-0002",
+      "region": "dhanbad",
+      "lat": 23.707528894910954,
+      "lon": 86.2748516949622
+    },
+    {
+      "chip_id": "IG-dhanbad-0003",
+      "region": "dhanbad",
+      "lat": 23.66930105175794,
+      "lon": 86.59938110886583
+    },
+    {
+      "chip_id": "IG-dhanbad-0004",
+      "region": "dhanbad",
+      "lat": 23.677160113545693,
+      "lon": 86.37125374396031
+    },
+    {
+      "chip_id": "IG-dhanbad-0005",
+      "region": "dhanbad",
+      "lat": 23.786827540879873,
+      "lon": 86.49114420005488
+    },
+    {
+      "chip_id": "IG-dhanbad-0006",
+      "region": "dhanbad",
+      "lat": 23.68343723710074,
+      "lon": 86.280963631992
+    },
+    {
+      "chip_id": "IG-dhanbad-0007",
+      "region": "dhanbad",
+      "lat": 23.8578653797385,
+      "lon": 86.43589165617827
+    },
+    {
+      "chip_id": "IG-dhanbad-0008",
+      "region": "dhanbad",
+      "lat": 23.76827737161986,
+      "lon": 86.39875788538767
+    },
+    {
+      "chip_id": "IG-dhanbad-0009",
+      "region": "dhanbad",
+      "lat": 23.664048600682936,
+      "lon": 86.39646719558746
+    },
+    {
+      "chip_id": "IG-dhanbad-0010",
+      "region": "dhanbad",
+      "lat": 23.738964343492736,
+      "lon": 86.41790993553397
+    },
+    {
+      "chip_id": "IG-dhanbad-0011",
+      "region": "dhanbad",
+      "lat": 23.65173304743707,
+      "lon": 86.58720390228633
+    },
+    {
+      "chip_id": "IG-dhanbad-0012",
+      "region": "dhanbad",
+      "lat": 23.84363314658515,
+      "lon": 86.28319681684374
+    },
+    {
+      "chip_id": "IG-dhanbad-0013",
+      "region": "dhanbad",
+      "lat": 23.74051540214328,
+      "lon": 86.34041719616064
+    },
+    {
+      "chip_id": "IG-dhanbad-0014",
+      "region": "dhanbad",
+      "lat": 23.846330730765583,
+      "lon": 86.57807181415806
+    },
+    {
+      "chip_id": "IG-dhanbad-0015",
+      "region": "dhanbad",
+      "lat": 23.857223933612733,
+      "lon": 86.52906965500992
+    },
+    {
+      "chip_id": "IG-dhanbad-0016",
+      "region": "dhanbad",
+      "lat": 23.93715736311046,
+      "lon": 86.35138579532692
+    },
+    {
+      "chip_id": "IG-dhanbad-0017",
+      "region": "dhanbad",
+      "lat": 23.748251279658962,
+      "lon": 86.31886933475614
+    },
+    {
+      "chip_id": "IG-dhanbad-0018",
+      "region": "dhanbad",
+      "lat": 23.71809974932231,
+      "lon": 86.33279631348657
+    },
+    {
+      "chip_id": "IG-dhanbad-0019",
+      "region": "dhanbad",
+      "lat": 23.93127874429826,
+      "lon": 86.38448241586727
+    },
+    {
+      "chip_id": "IG-dhanbad-0020",
+      "region": "dhanbad",
+      "lat": 23.905582682140874,
+      "lon": 86.27170886058568
+    },
+    {
+      "chip_id": "IG-dhanbad-0021",
+      "region": "dhanbad",
+      "lat": 23.911218556574052,
+      "lon": 86.38207159344368
+    },
+    {
+      "chip_id": "IG-dhanbad-0022",
+      "region": "dhanbad",
+      "lat": 23.936139493288085,
+      "lon": 86.5997832419665
+    },
+    {
+      "chip_id": "IG-dhanbad-0023",
+      "region": "dhanbad",
+      "lat": 23.65251149548984,
+      "lon": 86.54121554818559
+    },
+    {
+      "chip_id": "IG-dhanbad-0024",
+      "region": "dhanbad",
+      "lat": 23.721390313566495,
+      "lon": 86.50892272157337
+    },
+    {
+      "chip_id": "IG-dhanbad-0025",
+      "region": "dhanbad",
+      "lat": 23.910327547864917,
+      "lon": 86.36193989734518
+    },
+    {
+      "chip_id": "IG-dhanbad-0026",
+      "region": "dhanbad",
+      "lat": 23.858130507643608,
+      "lon": 86.49246587243081
+    },
+    {
+      "chip_id": "IG-dhanbad-0027",
+      "region": "dhanbad",
+      "lat": 23.701262598952322,
+      "lon": 86.50811663407808
+    },
+    {
+      "chip_id": "IG-dhanbad-0028",
+      "region": "dhanbad",
+      "lat": 23.67438708833698,
+      "lon": 86.32583546304589
+    },
+    {
+      "chip_id": "IG-dhanbad-0029",
+      "region": "dhanbad",
+      "lat": 23.65921183475583,
+      "lon": 86.29412115210286
+    },
+    {
+      "chip_id": "IG-dhanbad-0030",
+      "region": "dhanbad",
+      "lat": 23.857402668420853,
+      "lon": 86.264182463362
+    },
+    {
+      "chip_id": "IG-dhanbad-0031",
+      "region": "dhanbad",
+      "lat": 23.89805159255323,
+      "lon": 86.59535851753053
+    },
+    {
+      "chip_id": "IG-dhanbad-0032",
+      "region": "dhanbad",
+      "lat": 23.80522425935166,
+      "lon": 86.32098052414109
+    },
+    {
+      "chip_id": "IG-dhanbad-0033",
+      "region": "dhanbad",
+      "lat": 23.781863595504532,
+      "lon": 86.26750404671496
+    },
+    {
+      "chip_id": "IG-dhanbad-0034",
+      "region": "dhanbad",
+      "lat": 23.732941423567638,
+      "lon": 86.28157225667421
+    },
+    {
+      "chip_id": "IG-dhanbad-0035",
+      "region": "dhanbad",
+      "lat": 23.85184915337828,
+      "lon": 86.38863810305155
+    },
+    {
+      "chip_id": "IG-dhanbad-0036",
+      "region": "dhanbad",
+      "lat": 23.899783163158958,
+      "lon": 86.40097543307294
+    },
+    {
+      "chip_id": "IG-dhanbad-0037",
+      "region": "dhanbad",
+      "lat": 23.844364908805225,
+      "lon": 86.55061512431877
+    },
+    {
+      "chip_id": "IG-dhanbad-0038",
+      "region": "dhanbad",
+      "lat": 23.846616435293974,
+      "lon": 86.35273726682898
+    },
+    {
+      "chip_id": "IG-dhanbad-0039",
+      "region": "dhanbad",
+      "lat": 23.788340476360435,
+      "lon": 86.42435872599484
+    },
+    {
+      "chip_id": "IG-dhanbad-0040",
+      "region": "dhanbad",
+      "lat": 23.743308559353803,
+      "lon": 86.57175844787382
+    },
+    {
+      "chip_id": "IG-kanpur-0001",
+      "region": "kanpur",
+      "lat": 26.32135623229878,
+      "lon": 80.43524202636411
+    },
+    {
+      "chip_id": "IG-kanpur-0002",
+      "region": "kanpur",
+      "lat": 26.569816622562623,
+      "lon": 80.18984214247543
+    },
+    {
+      "chip_id": "IG-kanpur-0003",
+      "region": "kanpur",
+      "lat": 26.456543716405132,
+      "lon": 80.13351470161604
+    },
+    {
+      "chip_id": "IG-kanpur-0004",
+      "region": "kanpur",
+      "lat": 26.372658867681128,
+      "lon": 80.2680128704174
+    },
+    {
+      "chip_id": "IG-kanpur-0005",
+      "region": "kanpur",
+      "lat": 26.502950963931966,
+      "lon": 80.23788726721031
+    },
+    {
+      "chip_id": "IG-kanpur-0006",
+      "region": "kanpur",
+      "lat": 26.43377930515437,
+      "lon": 80.31545373194793
+    },
+    {
+      "chip_id": "IG-kanpur-0007",
+      "region": "kanpur",
+      "lat": 26.461141927024023,
+      "lon": 80.42491454259618
+    },
+    {
+      "chip_id": "IG-kanpur-0008",
+      "region": "kanpur",
+      "lat": 26.463305407339483,
+      "lon": 80.38325607654367
+    },
+    {
+      "chip_id": "IG-kanpur-0009",
+      "region": "kanpur",
+      "lat": 26.308883062597737,
+      "lon": 80.12517097165059
+    },
+    {
+      "chip_id": "IG-kanpur-0010",
+      "region": "kanpur",
+      "lat": 26.477163919396432,
+      "lon": 80.41375951522286
+    },
+    {
+      "chip_id": "IG-kanpur-0011",
+      "region": "kanpur",
+      "lat": 26.394799505269688,
+      "lon": 80.17902097567281
+    },
+    {
+      "chip_id": "IG-kanpur-0012",
+      "region": "kanpur",
+      "lat": 26.470612248749966,
+      "lon": 80.28707887899559
+    },
+    {
+      "chip_id": "IG-kanpur-0013",
+      "region": "kanpur",
+      "lat": 26.374240850875353,
+      "lon": 80.1380041662577
+    },
+    {
+      "chip_id": "IG-kanpur-0014",
+      "region": "kanpur",
+      "lat": 26.40412118483546,
+      "lon": 80.35670813620668
+    },
+    {
+      "chip_id": "IG-kanpur-0015",
+      "region": "kanpur",
+      "lat": 26.52525901259961,
+      "lon": 80.20969747268441
+    },
+    {
+      "chip_id": "IG-kanpur-0016",
+      "region": "kanpur",
+      "lat": 26.537936009258242,
+      "lon": 80.44126449834536
+    },
+    {
+      "chip_id": "IG-kanpur-0017",
+      "region": "kanpur",
+      "lat": 26.532820857613142,
+      "lon": 80.40012792759288
+    },
+    {
+      "chip_id": "IG-kanpur-0018",
+      "region": "kanpur",
+      "lat": 26.47243642471176,
+      "lon": 80.18485950203923
+    },
+    {
+      "chip_id": "IG-kanpur-0019",
+      "region": "kanpur",
+      "lat": 26.440869165338558,
+      "lon": 80.39364019988716
+    },
+    {
+      "chip_id": "IG-kanpur-0020",
+      "region": "kanpur",
+      "lat": 26.540639394672954,
+      "lon": 80.41928388605355
+    },
+    {
+      "chip_id": "IG-kanpur-0021",
+      "region": "kanpur",
+      "lat": 26.387246902255026,
+      "lon": 80.41981353505929
+    },
+    {
+      "chip_id": "IG-kanpur-0022",
+      "region": "kanpur",
+      "lat": 26.31003185758468,
+      "lon": 80.39433915400042
+    },
+    {
+      "chip_id": "IG-kanpur-0023",
+      "region": "kanpur",
+      "lat": 26.53230656307778,
+      "lon": 80.1618022879887
+    },
+    {
+      "chip_id": "IG-kanpur-0024",
+      "region": "kanpur",
+      "lat": 26.40370346490388,
+      "lon": 80.22056235125356
+    },
+    {
+      "chip_id": "IG-kanpur-0025",
+      "region": "kanpur",
+      "lat": 26.39451714690419,
+      "lon": 80.31726963279861
+    },
+    {
+      "chip_id": "IG-kanpur-0026",
+      "region": "kanpur",
+      "lat": 26.55066245749089,
+      "lon": 80.26137701880107
+    },
+    {
+      "chip_id": "IG-kanpur-0027",
+      "region": "kanpur",
+      "lat": 26.506893659924785,
+      "lon": 80.12905730903488
+    },
+    {
+      "chip_id": "IG-kanpur-0028",
+      "region": "kanpur",
+      "lat": 26.347334431588113,
+      "lon": 80.10544071571192
+    },
+    {
+      "chip_id": "IG-kanpur-0029",
+      "region": "kanpur",
+      "lat": 26.560478294254754,
+      "lon": 80.35518976849102
+    },
+    {
+      "chip_id": "IG-kanpur-0030",
+      "region": "kanpur",
+      "lat": 26.48961033544746,
+      "lon": 80.30026268235113
+    },
+    {
+      "chip_id": "IG-kanpur-0031",
+      "region": "kanpur",
+      "lat": 26.373919985185065,
+      "lon": 80.19806747708316
+    },
+    {
+      "chip_id": "IG-kanpur-0032",
+      "region": "kanpur",
+      "lat": 26.306543357688856,
+      "lon": 80.20757409982947
+    },
+    {
+      "chip_id": "IG-kanpur-0033",
+      "region": "kanpur",
+      "lat": 26.3867355776,
+      "lon": 80.4470999988995
+    },
+    {
+      "chip_id": "IG-kanpur-0034",
+      "region": "kanpur",
+      "lat": 26.34455618760943,
+      "lon": 80.3746910218892
+    },
+    {
+      "chip_id": "IG-kanpur-0035",
+      "region": "kanpur",
+      "lat": 26.428535881524947,
+      "lon": 80.42863276031751
+    },
+    {
+      "chip_id": "IG-kanpur-0036",
+      "region": "kanpur",
+      "lat": 26.529392161613945,
+      "lon": 80.30323913577679
+    },
+    {
+      "chip_id": "IG-kanpur-0037",
+      "region": "kanpur",
+      "lat": 26.359552438542373,
+      "lon": 80.30844188939177
+    },
+    {
+      "chip_id": "IG-kanpur-0038",
+      "region": "kanpur",
+      "lat": 26.3660446436044,
+      "lon": 80.10476931085351
+    },
+    {
+      "chip_id": "IG-kanpur-0039",
+      "region": "kanpur",
+      "lat": 26.4867432969735,
+      "lon": 80.32699431862868
+    },
+    {
+      "chip_id": "IG-kanpur-0040",
+      "region": "kanpur",
+      "lat": 26.558918221802415,
+      "lon": 80.15825051294907
+    },
+    {
+      "chip_id": "IG-loktak-0001",
+      "region": "loktak",
+      "lat": 24.465427014422353,
+      "lon": 93.79866062127466
+    },
+    {
+      "chip_id": "IG-loktak-0002",
+      "region": "loktak",
+      "lat": 24.594618813231687,
+      "lon": 93.88211468181841
+    },
+    {
+      "chip_id": "IG-loktak-0003",
+      "region": "loktak",
+      "lat": 24.559011219616274,
+      "lon": 93.8303084622434
+    },
+    {
+      "chip_id": "IG-loktak-0004",
+      "region": "loktak",
+      "lat": 24.5482061291832,
+      "lon": 93.95689832059641
+    },
+    {
+      "chip_id": "IG-loktak-0005",
+      "region": "loktak",
+      "lat": 24.65690526316304,
+      "lon": 93.93274751920272
+    },
+    {
+      "chip_id": "IG-loktak-0006",
+      "region": "loktak",
+      "lat": 24.55665624697679,
+      "lon": 93.69807865017361
+    },
+    {
+      "chip_id": "IG-loktak-0007",
+      "region": "loktak",
+      "lat": 24.486112421391606,
+      "lon": 93.89682152200157
+    },
+    {
+      "chip_id": "IG-loktak-0008",
+      "region": "loktak",
+      "lat": 24.443456613140125,
+      "lon": 93.89071825219403
+    },
+    {
+      "chip_id": "IG-loktak-0009",
+      "region": "loktak",
+      "lat": 24.531033254644502,
+      "lon": 93.86440538520009
+    },
+    {
+      "chip_id": "IG-loktak-0010",
+      "region": "loktak",
+      "lat": 24.447421091302665,
+      "lon": 93.94565568745102
+    },
+    {
+      "chip_id": "IG-loktak-0011",
+      "region": "loktak",
+      "lat": 24.5104359843781,
+      "lon": 93.73454969731387
+    },
+    {
+      "chip_id": "IG-loktak-0012",
+      "region": "loktak",
+      "lat": 24.587210929563792,
+      "lon": 93.85087844916141
+    },
+    {
+      "chip_id": "IG-loktak-0013",
+      "region": "loktak",
+      "lat": 24.555337978565007,
+      "lon": 93.74637795775904
+    },
+    {
+      "chip_id": "IG-loktak-0014",
+      "region": "loktak",
+      "lat": 24.598065701810015,
+      "lon": 93.69597400806781
+    },
+    {
+      "chip_id": "IG-loktak-0015",
+      "region": "loktak",
+      "lat": 24.685763531130657,
+      "lon": 93.88636256675242
+    },
+    {
+      "chip_id": "IG-loktak-0016",
+      "region": "loktak",
+      "lat": 24.532412996530386,
+      "lon": 93.81748538335412
+    },
+    {
+      "chip_id": "IG-loktak-0017",
+      "region": "loktak",
+      "lat": 24.499628995176955,
+      "lon": 93.69692220671618
+    },
+    {
+      "chip_id": "IG-loktak-0018",
+      "region": "loktak",
+      "lat": 24.53549114226247,
+      "lon": 93.94117440505708
+    },
+    {
+      "chip_id": "IG-loktak-0019",
+      "region": "loktak",
+      "lat": 24.614059360240812,
+      "lon": 93.67440045845557
+    },
+    {
+      "chip_id": "IG-loktak-0020",
+      "region": "loktak",
+      "lat": 24.48861853164507,
+      "lon": 93.93720084929672
+    },
+    {
+      "chip_id": "IG-loktak-0021",
+      "region": "loktak",
+      "lat": 24.435012322803104,
+      "lon": 93.69886935872574
+    },
+    {
+      "chip_id": "IG-loktak-0022",
+      "region": "loktak",
+      "lat": 24.616706514693004,
+      "lon": 93.82868916737142
+    },
+    {
+      "chip_id": "IG-loktak-0023",
+      "region": "loktak",
+      "lat": 24.523193416041877,
+      "lon": 93.78164926777909
+    },
+    {
+      "chip_id": "IG-loktak-0024",
+      "region": "loktak",
+      "lat": 24.64959026767145,
+      "lon": 93.68953163832747
+    },
+    {
+      "chip_id": "IG-loktak-0025",
+      "region": "loktak",
+      "lat": 24.44734196962742,
+      "lon": 93.82452390433902
+    },
+    {
+      "chip_id": "IG-loktak-0026",
+      "region": "loktak",
+      "lat": 24.679091251257624,
+      "lon": 93.92700664127852
+    },
+    {
+      "chip_id": "IG-loktak-0027",
+      "region": "loktak",
+      "lat": 24.64168573167108,
+      "lon": 93.81158468418121
+    },
+    {
+      "chip_id": "IG-loktak-0028",
+      "region": "loktak",
+      "lat": 24.683048338484504,
+      "lon": 93.85055298264467
+    },
+    {
+      "chip_id": "IG-loktak-0029",
+      "region": "loktak",
+      "lat": 24.60881325037407,
+      "lon": 93.90064156113183
+    },
+    {
+      "chip_id": "IG-loktak-0030",
+      "region": "loktak",
+      "lat": 24.582084228581103,
+      "lon": 93.91673346737915
+    },
+    {
+      "chip_id": "IG-loktak-0031",
+      "region": "loktak",
+      "lat": 24.624406349134308,
+      "lon": 93.92517630846619
+    },
+    {
+      "chip_id": "IG-loktak-0032",
+      "region": "loktak",
+      "lat": 24.46913389298441,
+      "lon": 93.82873381648324
+    },
+    {
+      "chip_id": "IG-loktak-0033",
+      "region": "loktak",
+      "lat": 24.496720982042714,
+      "lon": 93.7898466661331
+    },
+    {
+      "chip_id": "IG-loktak-0034",
+      "region": "loktak",
+      "lat": 24.673019469628496,
+      "lon": 93.74088335013049
+    },
+    {
+      "chip_id": "IG-loktak-0035",
+      "region": "loktak",
+      "lat": 24.43360833899872,
+      "lon": 93.74899786357669
+    },
+    {
+      "chip_id": "IG-loktak-0036",
+      "region": "loktak",
+      "lat": 24.634328794557874,
+      "lon": 93.70424761433769
+    },
+    {
+      "chip_id": "IG-loktak-0037",
+      "region": "loktak",
+      "lat": 24.48643038774802,
+      "lon": 93.80874387012753
+    },
+    {
+      "chip_id": "IG-loktak-0038",
+      "region": "loktak",
+      "lat": 24.59434258168277,
+      "lon": 93.73646171731443
+    },
+    {
+      "chip_id": "IG-loktak-0039",
+      "region": "loktak",
+      "lat": 24.659985971713606,
+      "lon": 93.89111789686672
+    },
+    {
+      "chip_id": "IG-loktak-0040",
+      "region": "loktak",
+      "lat": 24.550210411112523,
+      "lon": 93.9035492678717
+    },
+    {
+      "chip_id": "IG-rameswaram-0001",
+      "region": "rameswaram",
+      "lat": 9.25344603267366,
+      "lon": 79.21633263638513
+    },
+    {
+      "chip_id": "IG-rameswaram-0002",
+      "region": "rameswaram",
+      "lat": 9.199802579343995,
+      "lon": 79.27859871805019
+    },
+    {
+      "chip_id": "IG-rameswaram-0003",
+      "region": "rameswaram",
+      "lat": 9.200679256857207,
+      "lon": 79.24723109660688
+    },
+    {
+      "chip_id": "IG-rameswaram-0004",
+      "region": "rameswaram",
+      "lat": 9.256474178957003,
+      "lon": 79.42053028601877
+    },
+    {
+      "chip_id": "IG-rameswaram-0005",
+      "region": "rameswaram",
+      "lat": 9.182147328759797,
+      "lon": 79.25189407808391
+    },
+    {
+      "chip_id": "IG-rameswaram-0006",
+      "region": "rameswaram",
+      "lat": 9.302070407546692,
+      "lon": 79.41795008251206
+    },
+    {
+      "chip_id": "IG-rameswaram-0007",
+      "region": "rameswaram",
+      "lat": 9.276064913859326,
+      "lon": 79.3556264253014
+    },
+    {
+      "chip_id": "IG-rameswaram-0008",
+      "region": "rameswaram",
+      "lat": 9.228436997016408,
+      "lon": 79.40431504806858
+    },
+    {
+      "chip_id": "IG-rameswaram-0009",
+      "region": "rameswaram",
+      "lat": 9.228059811606805,
+      "lon": 79.19501099453294
+    },
+    {
+      "chip_id": "IG-rameswaram-0010",
+      "region": "rameswaram",
+      "lat": 9.194163617711986,
+      "lon": 79.32847193516749
+    },
+    {
+      "chip_id": "IG-rameswaram-0011",
+      "region": "rameswaram",
+      "lat": 9.275613668922169,
+      "lon": 79.20495004311684
+    },
+    {
+      "chip_id": "IG-rameswaram-0012",
+      "region": "rameswaram",
+      "lat": 9.247767619365913,
+      "lon": 79.34791315703669
+    },
+    {
+      "chip_id": "IG-rameswaram-0013",
+      "region": "rameswaram",
+      "lat": 9.330865388338765,
+      "lon": 79.38349838546512
+    },
+    {
+      "chip_id": "IG-rameswaram-0014",
+      "region": "rameswaram",
+      "lat": 9.314755044240364,
+      "lon": 79.30983219571728
+    },
+    {
+      "chip_id": "IG-rameswaram-0015",
+      "region": "rameswaram",
+      "lat": 9.339006181137046,
+      "lon": 79.4109940910169
+    },
+    {
+      "chip_id": "IG-rameswaram-0016",
+      "region": "rameswaram",
+      "lat": 9.2797523676573,
+      "lon": 79.25844086738581
+    },
+    {
+      "chip_id": "IG-rameswaram-0017",
+      "region": "rameswaram",
+      "lat": 9.250682802460972,
+      "lon": 79.25049780852633
+    },
+    {
+      "chip_id": "IG-rameswaram-0018",
+      "region": "rameswaram",
+      "lat": 9.200259385784427,
+      "lon": 79.3697195075725
+    },
+    {
+      "chip_id": "IG-rameswaram-0019",
+      "region": "rameswaram",
+      "lat": 9.222434630793579,
+      "lon": 79.22428686994087
+    },
+    {
+      "chip_id": "IG-rameswaram-0020",
+      "region": "rameswaram",
+      "lat": 9.211588184583059,
+      "lon": 79.18062245371893
+    },
+    {
+      "chip_id": "IG-rameswaram-0021",
+      "region": "rameswaram",
+      "lat": 9.26853035956236,
+      "lon": 79.30638103735403
+    },
+    {
+      "chip_id": "IG-rameswaram-0022",
+      "region": "rameswaram",
+      "lat": 9.252784727302842,
+      "lon": 79.27951848484847
+    },
+    {
+      "chip_id": "IG-rameswaram-0023",
+      "region": "rameswaram",
+      "lat": 9.19330033503706,
+      "lon": 79.19146300924781
+    },
+    {
+      "chip_id": "IG-rameswaram-0024",
+      "region": "rameswaram",
+      "lat": 9.320549433142297,
+      "lon": 79.4167990816463
+    },
+    {
+      "chip_id": "IG-rameswaram-0025",
+      "region": "rameswaram",
+      "lat": 9.30334406405695,
+      "lon": 79.3946675450784
+    },
+    {
+      "chip_id": "IG-rameswaram-0026",
+      "region": "rameswaram",
+      "lat": 9.192650683065327,
+      "lon": 79.42100764247174
+    },
+    {
+      "chip_id": "IG-rameswaram-0027",
+      "region": "rameswaram",
+      "lat": 9.289003553866047,
+      "lon": 79.29342058503153
+    },
+    {
+      "chip_id": "IG-rameswaram-0028",
+      "region": "rameswaram",
+      "lat": 9.209670625714004,
+      "lon": 79.30687598325898
+    },
+    {
+      "chip_id": "IG-rameswaram-0029",
+      "region": "rameswaram",
+      "lat": 9.199253707276066,
+      "lon": 79.39196261963436
+    },
+    {
+      "chip_id": "IG-rameswaram-0030",
+      "region": "rameswaram",
+      "lat": 9.267842482359672,
+      "lon": 79.38339663717267
+    },
+    {
+      "chip_id": "IG-rameswaram-0031",
+      "region": "rameswaram",
+      "lat": 9.310952509275959,
+      "lon": 79.33837727818637
+    },
+    {
+      "chip_id": "IG-rameswaram-0032",
+      "region": "rameswaram",
+      "lat": 9.315622157818344,
+      "lon": 79.35950026451329
+    },
+    {
+      "chip_id": "IG-rameswaram-0033",
+      "region": "rameswaram",
+      "lat": 9.188776878051033,
+      "lon": 79.3510431278253
+    },
+    {
+      "chip_id": "IG-rameswaram-0034",
+      "region": "rameswaram",
+      "lat": 9.312632622119086,
+      "lon": 79.22663959227839
+    },
+    {
+      "chip_id": "IG-rameswaram-0035",
+      "region": "rameswaram",
+      "lat": 9.307779686619773,
+      "lon": 79.28995328216456
+    },
+    {
+      "chip_id": "IG-rameswaram-0036",
+      "region": "rameswaram",
+      "lat": 9.243193909322585,
+      "lon": 79.37070127958127
+    },
+    {
+      "chip_id": "IG-rameswaram-0037",
+      "region": "rameswaram",
+      "lat": 9.308958864184422,
+      "lon": 79.20848370402771
+    },
+    {
+      "chip_id": "IG-rameswaram-0038",
+      "region": "rameswaram",
+      "lat": 9.219992921091078,
+      "lon": 79.33074606113045
+    },
+    {
+      "chip_id": "IG-rameswaram-0039",
+      "region": "rameswaram",
+      "lat": 9.326683169370241,
+      "lon": 79.18811762536018
+    },
+    {
+      "chip_id": "IG-rameswaram-0040",
+      "region": "rameswaram",
+      "lat": 9.32577616766186,
+      "lon": 79.27521457348415
+    },
+    {
+      "chip_id": "IG-satpura-0001",
+      "region": "satpura",
+      "lat": 22.539311108138108,
+      "lon": 78.3688706615091
+    },
+    {
+      "chip_id": "IG-satpura-0002",
+      "region": "satpura",
+      "lat": 22.428280369928213,
+      "lon": 78.53619320027921
+    },
+    {
+      "chip_id": "IG-satpura-0003",
+      "region": "satpura",
+      "lat": 22.49052126494866,
+      "lon": 78.42013983115784
+    },
+    {
+      "chip_id": "IG-satpura-0004",
+      "region": "satpura",
+      "lat": 22.642920239769342,
+      "lon": 78.42958336039275
+    },
+    {
+      "chip_id": "IG-satpura-0005",
+      "region": "satpura",
+      "lat": 22.492744948869912,
+      "lon": 78.52100741340048
+    },
+    {
+      "chip_id": "IG-satpura-0006",
+      "region": "satpura",
+      "lat": 22.390592677915187,
+      "lon": 78.56738409279913
+    },
+    {
+      "chip_id": "IG-satpura-0007",
+      "region": "satpura",
+      "lat": 22.54861997801084,
+      "lon": 78.29790219836129
+    },
+    {
+      "chip_id": "IG-satpura-0008",
+      "region": "satpura",
+      "lat": 22.593158198058028,
+      "lon": 78.4937624174832
+    },
+    {
+      "chip_id": "IG-satpura-0009",
+      "region": "satpura",
+      "lat": 22.577538769997712,
+      "lon": 78.5171875510323
+    },
+    {
+      "chip_id": "IG-satpura-0010",
+      "region": "satpura",
+      "lat": 22.459569703373376,
+      "lon": 78.4556504177653
+    },
+    {
+      "chip_id": "IG-satpura-0011",
+      "region": "satpura",
+      "lat": 22.458871973264756,
+      "lon": 78.2398589158412
+    },
+    {
+      "chip_id": "IG-satpura-0012",
+      "region": "satpura",
+      "lat": 22.35967338572865,
+      "lon": 78.54711281472363
+    },
+    {
+      "chip_id": "IG-satpura-0013",
+      "region": "satpura",
+      "lat": 22.39870240281052,
+      "lon": 78.38012459784028
+    },
+    {
+      "chip_id": "IG-satpura-0014",
+      "region": "satpura",
+      "lat": 22.36781476815688,
+      "lon": 78.52041864673434
+    },
+    {
+      "chip_id": "IG-satpura-0015",
+      "region": "satpura",
+      "lat": 22.389059008340876,
+      "lon": 78.26878300118761
+    },
+    {
+      "chip_id": "IG-satpura-0016",
+      "region": "satpura",
+      "lat": 22.42936077110145,
+      "lon": 78.34101663715032
+    },
+    {
+      "chip_id": "IG-satpura-0017",
+      "region": "satpura",
+      "lat": 22.440691305957646,
+      "lon": 78.5041201155809
+    },
+    {
+      "chip_id": "IG-satpura-0018",
+      "region": "satpura",
+      "lat": 22.544627154467392,
+      "lon": 78.55205781285372
+    },
+    {
+      "chip_id": "IG-satpura-0019",
+      "region": "satpura",
+      "lat": 22.37680910452181,
+      "lon": 78.3596925286335
+    },
+    {
+      "chip_id": "IG-satpura-0020",
+      "region": "satpura",
+      "lat": 22.503305201328395,
+      "lon": 78.49724020577091
+    },
+    {
+      "chip_id": "IG-satpura-0021",
+      "region": "satpura",
+      "lat": 22.369041807969918,
+      "lon": 78.58160233564148
+    },
+    {
+      "chip_id": "IG-satpura-0022",
+      "region": "satpura",
+      "lat": 22.63151565338199,
+      "lon": 78.3744841785897
+    },
+    {
+      "chip_id": "IG-satpura-0023",
+      "region": "satpura",
+      "lat": 22.615914358463517,
+      "lon": 78.44215801171018
+    },
+    {
+      "chip_id": "IG-satpura-0024",
+      "region": "satpura",
+      "lat": 22.492592342912683,
+      "lon": 78.44140587751568
+    },
+    {
+      "chip_id": "IG-satpura-0025",
+      "region": "satpura",
+      "lat": 22.448627579813586,
+      "lon": 78.48414351323505
+    },
+    {
+      "chip_id": "IG-satpura-0026",
+      "region": "satpura",
+      "lat": 22.626025155295505,
+      "lon": 78.46662518479847
+    },
+    {
+      "chip_id": "IG-satpura-0027",
+      "region": "satpura",
+      "lat": 22.62504880419505,
+      "lon": 78.4871663557861
+    },
+    {
+      "chip_id": "IG-satpura-0028",
+      "region": "satpura",
+      "lat": 22.543826630978113,
+      "lon": 78.47656272714177
+    },
+    {
+      "chip_id": "IG-satpura-0029",
+      "region": "satpura",
+      "lat": 22.394426969786874,
+      "lon": 78.52221544109125
+    },
+    {
+      "chip_id": "IG-satpura-0030",
+      "region": "satpura",
+      "lat": 22.460212898756275,
+      "lon": 78.54765424054061
+    },
+    {
+      "chip_id": "IG-satpura-0031",
+      "region": "satpura",
+      "lat": 22.48478358769972,
+      "lon": 78.29815296172043
+    },
+    {
+      "chip_id": "IG-satpura-0032",
+      "region": "satpura",
+      "lat": 22.618832881780648,
+      "lon": 78.27964680737217
+    },
+    {
+      "chip_id": "IG-satpura-0033",
+      "region": "satpura",
+      "lat": 22.648361588371213,
+      "lon": 78.49181251611571
+    },
+    {
+      "chip_id": "IG-satpura-0034",
+      "region": "satpura",
+      "lat": 22.623262154845698,
+      "lon": 78.55755400929385
+    },
+    {
+      "chip_id": "IG-satpura-0035",
+      "region": "satpura",
+      "lat": 22.564212294596334,
+      "lon": 78.491556618327
+    },
+    {
+      "chip_id": "IG-satpura-0036",
+      "region": "satpura",
+      "lat": 22.640501893522693,
+      "lon": 78.2925867277031
+    },
+    {
+      "chip_id": "IG-satpura-0037",
+      "region": "satpura",
+      "lat": 22.59032435224993,
+      "lon": 78.33911975254006
+    },
+    {
+      "chip_id": "IG-satpura-0038",
+      "region": "satpura",
+      "lat": 22.56716296947843,
+      "lon": 78.45270191228443
+    },
+    {
+      "chip_id": "IG-satpura-0039",
+      "region": "satpura",
+      "lat": 22.47056372640555,
+      "lon": 78.48215352914401
+    },
+    {
+      "chip_id": "IG-satpura-0040",
+      "region": "satpura",
+      "lat": 22.400845327533464,
+      "lon": 78.3127240015333
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0001",
+      "region": "visakhapatnam",
+      "lat": 17.60565123975095,
+      "lon": 83.15098326679717
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0002",
+      "region": "visakhapatnam",
+      "lat": 17.82552915031352,
+      "lon": 83.17946340891092
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0003",
+      "region": "visakhapatnam",
+      "lat": 17.588741718534916,
+      "lon": 83.2305818312544
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0004",
+      "region": "visakhapatnam",
+      "lat": 17.715965510147313,
+      "lon": 83.2277567245037
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0005",
+      "region": "visakhapatnam",
+      "lat": 17.83218910502877,
+      "lon": 83.07725448421381
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0006",
+      "region": "visakhapatnam",
+      "lat": 17.785934842339138,
+      "lon": 83.07725863336027
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0007",
+      "region": "visakhapatnam",
+      "lat": 17.675098945426804,
+      "lon": 83.22706535692991
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0008",
+      "region": "visakhapatnam",
+      "lat": 17.616837960414422,
+      "lon": 83.22721224516816
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0009",
+      "region": "visakhapatnam",
+      "lat": 17.689550038420244,
+      "lon": 83.0889430706049
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0010",
+      "region": "visakhapatnam",
+      "lat": 17.808595468510298,
+      "lon": 83.25610825784675
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0011",
+      "region": "visakhapatnam",
+      "lat": 17.752060958498163,
+      "lon": 83.32732815163449
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0012",
+      "region": "visakhapatnam",
+      "lat": 17.721695210572477,
+      "lon": 83.24652346971645
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0013",
+      "region": "visakhapatnam",
+      "lat": 17.79679283456927,
+      "lon": 83.31288882559195
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0014",
+      "region": "visakhapatnam",
+      "lat": 17.862342677322854,
+      "lon": 83.14223423048813
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0015",
+      "region": "visakhapatnam",
+      "lat": 17.63788567283527,
+      "lon": 83.07973707797572
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0016",
+      "region": "visakhapatnam",
+      "lat": 17.74396198435558,
+      "lon": 83.13755751827391
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0017",
+      "region": "visakhapatnam",
+      "lat": 17.77342023128302,
+      "lon": 83.2255300108833
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0018",
+      "region": "visakhapatnam",
+      "lat": 17.607359911804664,
+      "lon": 83.28390333480115
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0019",
+      "region": "visakhapatnam",
+      "lat": 17.812133566707264,
+      "lon": 83.02065274496393
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0020",
+      "region": "visakhapatnam",
+      "lat": 17.75901782858876,
+      "lon": 83.17085661544829
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0021",
+      "region": "visakhapatnam",
+      "lat": 17.76638002106793,
+      "lon": 83.19236534226161
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0022",
+      "region": "visakhapatnam",
+      "lat": 17.67460743027986,
+      "lon": 83.13167324110997
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0023",
+      "region": "visakhapatnam",
+      "lat": 17.583533995825245,
+      "lon": 83.19219209620388
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0024",
+      "region": "visakhapatnam",
+      "lat": 17.815120092106824,
+      "lon": 83.22595243901137
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0025",
+      "region": "visakhapatnam",
+      "lat": 17.749997763681005,
+      "lon": 83.06970888183075
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0026",
+      "region": "visakhapatnam",
+      "lat": 17.632535059867774,
+      "lon": 83.17634220131183
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0027",
+      "region": "visakhapatnam",
+      "lat": 17.64977104551049,
+      "lon": 83.03190810413444
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0028",
+      "region": "visakhapatnam",
+      "lat": 17.72070657187239,
+      "lon": 83.33138160034774
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0029",
+      "region": "visakhapatnam",
+      "lat": 17.749100404632475,
+      "lon": 83.24972158517197
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0030",
+      "region": "visakhapatnam",
+      "lat": 17.68309190627791,
+      "lon": 83.03584120714059
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0031",
+      "region": "visakhapatnam",
+      "lat": 17.77635514857956,
+      "lon": 83.30355704167374
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0032",
+      "region": "visakhapatnam",
+      "lat": 17.73083263840611,
+      "lon": 83.3015624548018
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0033",
+      "region": "visakhapatnam",
+      "lat": 17.869110802908622,
+      "lon": 83.31292089467435
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0034",
+      "region": "visakhapatnam",
+      "lat": 17.620808826606982,
+      "lon": 83.24916010379977
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0035",
+      "region": "visakhapatnam",
+      "lat": 17.774603959910355,
+      "lon": 83.27905778472267
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0036",
+      "region": "visakhapatnam",
+      "lat": 17.704158432336687,
+      "lon": 83.1559519507404
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0037",
+      "region": "visakhapatnam",
+      "lat": 17.875338813939305,
+      "lon": 83.2729025303642
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0038",
+      "region": "visakhapatnam",
+      "lat": 17.58811461822371,
+      "lon": 83.14262861542653
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0039",
+      "region": "visakhapatnam",
+      "lat": 17.655184455199613,
+      "lon": 83.28694112581526
+    },
+    {
+      "chip_id": "IG-visakhapatnam-0040",
+      "region": "visakhapatnam",
+      "lat": 17.78094439476644,
+      "lon": 83.09972148118106
+    }
+  ]
+}

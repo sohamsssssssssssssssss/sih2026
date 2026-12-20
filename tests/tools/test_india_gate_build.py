@@ -229,6 +229,28 @@ def test_export_aalef_only_assigned_pngs_and_blank_csv(cohort, mock_bands, monke
                                 for chip in assigned]
 
 
+def test_export_narrowed_cohort_drops_ids_without_reselecting(cohort, mock_bands, monkeypatch, tmp_path):
+    manifest, out_dir, ids, assigned = cohort
+    monkeypatch.setattr(build, "_search", lambda *_: [item("clear", 1)])
+    monkeypatch.setattr(build, "SHARE", tmp_path / "share")
+    build.build(manifest, out_dir)
+    dropped = assigned[0]
+    kept = [chip for chip in ids if chip != dropped]
+    narrow, narrow_subset = tmp_path / "v2.json", tmp_path / "v2-subset.json"
+    select.write_json(narrow, {"chips": [{"chip_id": chip} for chip in kept]})
+    select.write_json(narrow_subset, {"chip_ids": [kept[0]] if assigned[1:] != [kept[0]] else [kept[1]]})
+    with pytest.raises(ValueError, match="only remove IDs"):
+        build.export_for_labeller("sam", out_dir, manifest=narrow, subset_path=narrow_subset)
+    with pytest.raises(ValueError, match="both"):
+        build.export_for_labeller("sam", out_dir, manifest=narrow)
+    narrow_subset.unlink()
+    select.write_json(narrow_subset, {"chip_ids": assigned[1:]})
+    destination = build.export_for_labeller("sam", out_dir, manifest=narrow, subset_path=narrow_subset)
+    assert {file.name for file in destination.iterdir()} == {
+        "sam.csv", *(chip + suffix for chip in kept for suffix in ("_rgb.png", "_fc.png")),
+    }
+
+
 def test_dry_run_never_constructs_client_or_writes(cohort, monkeypatch, capsys):
     manifest, out_dir, ids, _ = cohort
     monkeypatch.setattr(build.httpx, "Client", lambda **_: pytest.fail("dry run opened a client"))

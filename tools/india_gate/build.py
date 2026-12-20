@@ -341,8 +341,11 @@ def build(manifest_path, out_dir="data/india-gate", dry_run=False, *, limit=None
             _write_rows(out_dir, rows)
 
 
-def export_for_labeller(labeller, out_dir):
-    """Copy only assigned, verified PNGs and a blank sheet into a new share."""
+def export_for_labeller(labeller, out_dir, *, manifest=None, subset_path=None):
+    """Copy only assigned, verified PNGs and a blank sheet into a new share.
+
+    ``manifest`` and ``subset_path`` (given together) narrow the frozen cohort, never reselect it.
+    """
     if labeller not in sheet.LABELLERS:
         raise ValueError(f"Unknown labeller {labeller!r}")
     out_dir = Path(out_dir)
@@ -354,6 +357,14 @@ def export_for_labeller(labeller, out_dir):
     if set(ids) != rows.keys():
         raise ValueError("Complete the frozen cohort before exporting shares.")
     assigned = _frozen_subset(ids)
+    if manifest is not None or subset_path is not None:
+        if manifest is None or subset_path is None:
+            raise ValueError("Give both a narrowed manifest and its subset.")
+        kept = set(select.load_chip_ids(manifest))
+        assigned = [chip for chip in assigned if chip in kept]
+        if not kept <= set(ids) or select.load_chip_ids(subset_path, subset=True) != assigned:
+            raise ValueError("Narrowed files must only remove IDs from the frozen cohort and subset.")
+        ids = [chip for chip in ids if chip in kept]
     ids = assigned if labeller == "aalef" else ids
     destination = SHARE / labeller
     if destination.exists():
