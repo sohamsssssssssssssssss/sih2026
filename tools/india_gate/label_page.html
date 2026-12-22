@@ -7,17 +7,22 @@
   body { margin: 0; padding: 12px 16px; background: #15171a; color: #eee; font: 15px/1.4 system-ui, sans-serif; }
   header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; }
   h1 { font-size: 18px; margin: 0; }
-  .views { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
-  figure { margin: 0; width: min(calc(50vw - 24px), calc(100vh - 290px)); min-width: 300px; }
+  .work { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .views { display: flex; flex-wrap: wrap; gap: 12px; }
+  figure { margin: 0; width: min(calc(50vw - 200px), calc(100vh - 110px)); min-width: 300px; }
+  aside { width: 340px; display: flex; flex-direction: column; gap: 8px; }
+  #cells { display: grid; grid-template-columns: 1fr auto; gap: 4px 6px; }
+  #cells button { text-align: left; padding-block: 3px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  #keys { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
   .frame { aspect-ratio: 1; overflow: hidden; background: #000; cursor: grab; }
   .frame img { display: block; width: 100%; height: 100%; image-rendering: pixelated; transform-origin: center; user-select: none; -webkit-user-drag: none; }
-  .cells { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   button { font: inherit; color: inherit; background: #262a30; border: 2px solid #555c66; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
   button:focus-visible, input:focus-visible { outline: 3px solid #ffd54a; }
   button b { font-size: 20px; display: inline-block; min-width: 1.4em; }
   button[data-dom="1"] { border-color: #ffd54a; }
   button:disabled { opacity: .45; cursor: default; }
-  input { font: inherit; width: min(700px, 90vw); background: #1f2227; color: inherit; border: 1px solid #555c66; border-radius: 4px; padding: 6px; }
+  input { font: inherit; box-sizing: border-box; width: 100%; background: #1f2227; color: inherit; border: 1px solid #555c66; border-radius: 4px; padding: 6px; }
   #message { min-height: 1.4em; white-space: pre-wrap; color: #ffd54a; margin: 6px 0; }
   #break { background: #24402c; padding: 6px 10px; border-radius: 6px; }
   kbd { background: #333940; border-radius: 3px; padding: 0 5px; }
@@ -31,29 +36,33 @@
   <span id="break" hidden>50 more done. A good moment for a break.</span>
 </header>
 <div id="message" role="status" aria-live="polite"></div>
+<div class="work">
 <div class="views">
   <figure><figcaption>RGB</figcaption><div class="frame"><img id="rgb" alt="RGB view of this chip"></div></figure>
   <figure><figcaption>False colour</figcaption><div class="frame"><img id="fc" alt="False colour view of this chip"></div></figure>
 </div>
-<div class="cells" id="cells"></div>
-<div class="cells">
+<aside>
+<div id="cells"></div>
+<div class="row">
   <button id="cloud1"><kbd>C</kbd> cloud / no data = 1</button>
-  <button id="cloud0"><kbd>U</kbd> usable, cloud = 0</button>
-  <span id="cloud" style="align-self:center"></span>
+  <button id="cloud0"><kbd>U</kbd> usable = 0</button>
 </div>
-<div><label for="note"><kbd>N</kbd> note (Enter or Esc to leave)</label><br><input id="note" autocomplete="off"></div>
-<div class="cells" style="margin-top:8px">
+<div id="cloud"></div>
+<div><label for="note"><kbd>N</kbd> note (Enter or Esc to leave)</label><input id="note" autocomplete="off"></div>
+<div class="row">
   <button id="back">Back</button><button id="skip">Skip</button><button id="next">Next</button>
   <button id="first">First unfinished</button><button id="finish">Finish</button>
 </div>
-<p>
-  <kbd>1</kbd>-<kbd>5</kbd> cycle a class 1 / 0 / ? &nbsp;
-  <kbd>Shift</kbd>+<kbd>1</kbd>-<kbd>5</kbd> set or clear dominant &nbsp;
-  <kbd>C</kbd> cloud or no data &nbsp; <kbd>U</kbd> usable &nbsp; <kbd>N</kbd> note &nbsp;
-  <kbd>Enter</kbd> or <kbd>&rarr;</kbd> next &nbsp; <kbd>&larr;</kbd> back &nbsp; <kbd>S</kbd> skip &nbsp;
-  <kbd>F</kbd> first unfinished &nbsp; <kbd>+</kbd> <kbd>-</kbd> zoom &nbsp; <kbd>Z</kbd> reset zoom &nbsp;
-  drag or <kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> pan
-</p>
+<ul id="keys">
+  <li><kbd>1</kbd>-<kbd>5</kbd> cycle 1 / 0 / ?</li><li><kbd>Shift</kbd>+<kbd>1</kbd>-<kbd>5</kbd> dominant</li>
+  <li><kbd>C</kbd> cloud / no data</li><li><kbd>U</kbd> usable</li>
+  <li><kbd>Enter</kbd> <kbd>&rarr;</kbd> next</li><li><kbd>&larr;</kbd> back</li>
+  <li><kbd>S</kbd> skip</li><li><kbd>F</kbd> first unfinished</li>
+  <li><kbd>N</kbd> note</li><li><kbd>+</kbd> <kbd>-</kbd> zoom</li>
+  <li><kbd>Z</kbd> reset zoom</li><li><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> or drag: pan</li>
+</ul>
+</aside>
+</div>
 <h2 style="font-size:16px">From the labeller guide</h2>
 <table id="guide"></table>
 <ul id="rules"></ul>
@@ -90,7 +99,7 @@ async function save(chip, op, value) {
 
 function edit(op, value) {
   enqueue(() => {
-    if (!ready) return say("Wait for both images to load.");
+    if (!ready) return say("The images did not load. Reload the page.");
     return save(row().chip_id, op, value);
   });
 }
@@ -127,27 +136,32 @@ function show(i) {
   $("note").blur();
   zoom = 1; panX = panY = 0; transform();
   let loaded = 0;
-  for (const kind of ["rgb", "fc"]) {
-    const img = $(kind);
-    img.style.visibility = "hidden";
-    img.onload = () => { img.style.visibility = "visible"; if (++loaded === 2) ready = true; };
-    img.onerror = () => say("An image failed to load. Do not label this chip; reload the page.");
-    img.src = `/img/${row().chip_id}/${kind}?${Date.now()}`;
-  }
+  // Queued callers return this promise, so keys pressed while loading wait instead of being lost.
+  const settled = new Promise(resolve => {
+    for (const kind of ["rgb", "fc"]) {
+      const img = $(kind);
+      img.style.visibility = "hidden";
+      img.onload = () => { img.style.visibility = "visible"; if (++loaded === 2) { ready = true; resolve(); } };
+      img.onerror = () => { say("An image failed to load. Do not label this chip; reload the page."); resolve(); };
+      img.src = `/img/${row().chip_id}/${kind}?${Date.now()}`;
+    }
+  });
   render();
+  return settled;
 }
 
 const firstUnfinished = () => state.chips.findIndex(c => !c.done);
 const actions = {
-  back: () => enqueue(() => { say(""); show(Math.max(0, index - 1)); }),
-  skip: () => enqueue(() => { say(""); show((index + 1) % state.total); }),
+  back: () => enqueue(() => { say(""); return show(Math.max(0, index - 1)); }),
+  skip: () => enqueue(() => { say(""); return show((index + 1) % state.total); }),
   first: () => enqueue(() => {
     const i = firstUnfinished();
     if (i < 0) return say("All chips are finished. Press Finish.");
-    say(""); show(i);
+    say("");
+    return show(i);
   }),
   next: () => enqueue(() => {
-    if (!ready) return say("Wait for both images to load.");
+    if (!ready) return say("The images did not load. Reload the page.");
     if (!row().done) return say(row().cloud_or_nodata === "1"
       ? "Add a note giving the reason before moving on (or S to skip)."
       : "Fill cloud (C or U) and all five classes before moving on (or S to skip).");
@@ -155,14 +169,15 @@ const actions = {
     if (index + 1 < state.total) return show(index + 1);
     const i = firstUnfinished();
     if (i < 0) return say("All chips are finished. Press Finish.");
-    show(i);
+    return show(i);
   }),
   finish: () => enqueue(async () => {
     const result = await post("/api/finish", {});
     if (result.ok) state.locked = true;
     const i = state.chips.findIndex(c => c.chip_id === result.chip);
-    if (i >= 0) show(i); else render();
+    const shown = i >= 0 ? show(i) : render();
     say(result.message);
+    return shown;
   }),
   cloud1: () => edit("cloud", "1"),
   cloud0: () => edit("cloud", "0"),
@@ -233,7 +248,7 @@ enqueue(async () => {
     for (const text of cells) tr.append(Object.assign(document.createElement(i ? "td" : "th"), {textContent: text}));
   });
   for (const text of state.guide.rules) $("rules").append(Object.assign(document.createElement("li"), {textContent: text}));
-  show(Math.max(0, firstUnfinished()));
+  return show(Math.max(0, firstUnfinished()));
 });
 </script>
 </html>

@@ -179,6 +179,7 @@ class Labels:
                 if row["chip_id"] in missing:
                     row.update(cloud_or_nodata="1", note=NO_IMAGE)
         self.rows = {row["chip_id"]: row for row in rows}
+        self.edited, self.backed_up = None, len(list(self.backups.glob("*.csv")))
 
     @property
     def done(self):
@@ -186,7 +187,7 @@ class Labels:
 
     @property
     def locked(self):
-        return self.final.exists() and self.sha.exists()
+        return self.final.exists()
 
     def state(self):
         chips = [{**row, "done": is_done(row)} for chip, row in self.rows.items() if chip in self.images]
@@ -198,15 +199,15 @@ class Labels:
             raise ValueError(f"Labels are locked: the final file is {self.final}")
         if chip not in self.images:
             raise ValueError("Unknown chip")
-        before = self.done
+        # Back up on moving to another chip: the last cell of a chip passes through "1" on the way to 0 or ?.
+        if chip != self.edited and self.done // 25 > self.backed_up:
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+            write_atomic(self.backups / f"{LABELLER}.working-{stamp}.csv", csv_text(self.rows.values()))
+            self.backed_up += 1
         rows = {**self.rows, chip: apply(self.rows[chip], op, value)}
         write_atomic(self.working, csv_text(rows.values()))
-        self.rows = rows
-        done = self.done
-        if done > before and done % 25 == 0:
-            stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-            write_atomic(self.backups / f"{LABELLER}.working-{stamp}.csv", csv_text(rows.values()))
-        return {"row": {**rows[chip], "done": is_done(rows[chip])}, "done": done}
+        self.rows, self.edited = rows, chip
+        return {"row": {**rows[chip], "done": is_done(rows[chip])}, "done": self.done}
 
     def finish(self):
         unfinished = [chip for chip, row in self.rows.items() if not is_done(row)]

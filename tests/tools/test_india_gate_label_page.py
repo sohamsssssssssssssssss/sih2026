@@ -166,6 +166,9 @@ def test_finish_never_overwrites_and_recovers_missing_hash(env):
     labels.final.unlink()
     assert labels.finish()["ok"]
     labels.sha.unlink()
+    assert labels.locked  # a crash between CSV and hash must not reopen editing
+    with pytest.raises(ValueError, match="locked"):
+        labels.save(ids[0], "cycle", "trees")
     assert labels.finish()["ok"] and labels.sha.exists()
 
 
@@ -194,18 +197,23 @@ def test_failed_replace_keeps_old_file_and_memory(env, monkeypatch):
     assert not list(labels.working.parent.glob("*.tmp"))
 
 
-def test_backup_every_25_and_missing_working_refuses(tmp_path):
+def test_backup_every_25_holds_settled_values(tmp_path):
     share, manifest, ids = make_share(tmp_path, count=51, without=1)
     labels = page.Labels(share, None, manifest)
-    for chip in ids[:24]:
+    for chip in ids[:25]:
         fill(labels, chip)
-    assert not labels.backups.exists()
-    fill(labels, ids[24])
-    assert len(list(labels.backups.iterdir())) == 1
-    for chip in ids[25:50]:
-        fill(labels, chip)
-    assert len(list(labels.backups.iterdir())) == 2
-    labels.working.unlink()
+    assert not labels.backups.exists()  # the 25th chip may still be changing
+    labels.save(ids[24], "cycle", "water")  # 0 -> ?
+    fill(labels, ids[25])
+    (first,) = labels.backups.iterdir()
+    saved = {row["chip_id"]: row for row in page.read_csv(first)}
+    assert saved[ids[24]]["water_present"] == "?" and saved[ids[25]]["cloud_or_nodata"] == ""
+    again = page.Labels(share, None, manifest)  # a restart does not duplicate it
+    for chip in ids[26:50]:
+        fill(again, chip)
+    again.save(ids[0], "note", "x")
+    assert len(list(again.backups.iterdir())) == 2
+    again.working.unlink()
     with pytest.raises(ValueError, match="backups"):
         page.Labels(share, None, manifest)
 
