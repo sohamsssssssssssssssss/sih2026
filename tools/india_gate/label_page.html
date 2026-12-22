@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chip labelling</title>
+<style>
+  body { margin: 0; padding: 12px 16px; background: #15171a; color: #eee; font: 15px/1.4 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; }
+  h1 { font-size: 18px; margin: 0; }
+  .views { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
+  figure { margin: 0; width: min(calc(50vw - 24px), calc(100vh - 290px)); min-width: 300px; }
+  .frame { aspect-ratio: 1; overflow: hidden; background: #000; cursor: grab; }
+  .frame img { display: block; width: 100%; height: 100%; image-rendering: pixelated; transform-origin: center; user-select: none; -webkit-user-drag: none; }
+  .cells { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  button { font: inherit; color: inherit; background: #262a30; border: 2px solid #555c66; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #ffd54a; }
+  button b { font-size: 20px; display: inline-block; min-width: 1.4em; }
+  button[data-dom="1"] { border-color: #ffd54a; }
+  button:disabled { opacity: .45; cursor: default; }
+  input { font: inherit; width: min(700px, 90vw); background: #1f2227; color: inherit; border: 1px solid #555c66; border-radius: 4px; padding: 6px; }
+  #message { min-height: 1.4em; white-space: pre-wrap; color: #ffd54a; margin: 6px 0; }
+  #break { background: #24402c; padding: 6px 10px; border-radius: 6px; }
+  kbd { background: #333940; border-radius: 3px; padding: 0 5px; }
+  table { border-collapse: collapse; margin-top: 8px; max-width: 1200px; }
+  th, td { border: 1px solid #444a52; padding: 5px 8px; text-align: left; vertical-align: top; }
+</style>
+<header>
+  <h1 id="chip">Loading</h1>
+  <span id="progress"></span>
+  <span id="status"></span>
+  <span id="break" hidden>50 more done. A good moment for a break.</span>
+</header>
+<div id="message" role="status" aria-live="polite"></div>
+<div class="views">
+  <figure><figcaption>RGB</figcaption><div class="frame"><img id="rgb" alt="RGB view of this chip"></div></figure>
+  <figure><figcaption>False colour</figcaption><div class="frame"><img id="fc" alt="False colour view of this chip"></div></figure>
+</div>
+<div class="cells" id="cells"></div>
+<div class="cells">
+  <button id="cloud1"><kbd>C</kbd> cloud / no data = 1</button>
+  <button id="cloud0"><kbd>U</kbd> usable, cloud = 0</button>
+  <span id="cloud" style="align-self:center"></span>
+</div>
+<div><label for="note"><kbd>N</kbd> note (Enter or Esc to leave)</label><br><input id="note" autocomplete="off"></div>
+<div class="cells" style="margin-top:8px">
+  <button id="back">Back</button><button id="skip">Skip</button><button id="next">Next</button>
+  <button id="first">First unfinished</button><button id="finish">Finish</button>
+</div>
+<p>
+  <kbd>1</kbd>-<kbd>5</kbd> cycle a class 1 / 0 / ? &nbsp;
+  <kbd>Shift</kbd>+<kbd>1</kbd>-<kbd>5</kbd> set or clear dominant &nbsp;
+  <kbd>C</kbd> cloud or no data &nbsp; <kbd>U</kbd> usable &nbsp; <kbd>N</kbd> note &nbsp;
+  <kbd>Enter</kbd> or <kbd>&rarr;</kbd> next &nbsp; <kbd>&larr;</kbd> back &nbsp; <kbd>S</kbd> skip &nbsp;
+  <kbd>F</kbd> first unfinished &nbsp; <kbd>+</kbd> <kbd>-</kbd> zoom &nbsp; <kbd>Z</kbd> reset zoom &nbsp;
+  drag or <kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> pan
+</p>
+<h2 style="font-size:16px">From the labeller guide</h2>
+<table id="guide"></table>
+<ul id="rules"></ul>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let state, index = 0, ready = false, queue = Promise.resolve();
+let zoom = 1, panX = 0, panY = 0, breakIndex = 0;
+const row = () => state.chips[index];
+const say = text => { $("message").textContent = text; };
+// Everything runs in keypress order, so an edit can never land on the wrong chip.
+const enqueue = step => { queue = queue.then(step).catch(error => say(error.message)); };
+
+async function post(path, body) {
+  let response;
+  try {
+    response = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  } catch {
+    throw new Error("NOT SAVED: the server is not running. Restart it and reload this page.");
+  }
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+async function save(chip, op, value) {
+  const data = await post("/api/save", {chip, op, value});
+  state.chips[state.chips.findIndex(c => c.chip_id === chip)] = data.row;
+  if (data.done > state.done && data.done % 50 === 0) { $("break").hidden = false; breakIndex = index; }
+  state.done = data.done;
+  say("");
+  render();
+}
+
+function edit(op, value) {
+  enqueue(() => {
+    if (!ready) return say("Wait for both images to load.");
+    return save(row().chip_id, op, value);
+  });
+}
+
+function render() {
+  const r = row(), excluded = r.cloud_or_nodata === "1";
+  $("chip").textContent = `${r.chip_id}  (${index + 1} of ${state.total})`;
+  $("progress").textContent = `Done ${state.done} / ${state.total}`;
+  $("status").textContent = (state.locked ? "LOCKED: final file written. " : "") + (r.done ? "This chip is finished." : "This chip is unfinished.");
+  state.classes.forEach((name, i) => {
+    const button = $("class-" + name), value = r[name + "_present"], dominant = r.dominant_class === name;
+    button.querySelector("b").textContent = value || "_";
+    button.querySelector("span").textContent = dominant ? " DOMINANT" : "";
+    button.dataset.dom = dominant ? "1" : "0";
+    button.disabled = excluded;
+  });
+  $("cloud").textContent = "cloud_or_nodata: " + (r.cloud_or_nodata || "_") +
+    (excluded && !r.note.trim() ? "  (add a note with the reason)" : "") +
+    "   dominant: " + (r.dominant_class || "blank");
+  if (document.activeElement !== $("note")) $("note").value = r.note;
+}
+
+function transform() {
+  const limit = (zoom - 1) * 50;
+  panX = Math.max(-limit, Math.min(limit, panX));
+  panY = Math.max(-limit, Math.min(limit, panY));
+  for (const id of ["rgb", "fc"]) $(id).style.transform = `translate(${panX}%, ${panY}%) scale(${zoom})`;
+}
+
+function show(i) {
+  index = i;
+  ready = false;
+  if (Math.abs(index - breakIndex) > 1) $("break").hidden = true;
+  $("note").blur();
+  zoom = 1; panX = panY = 0; transform();
+  let loaded = 0;
+  for (const kind of ["rgb", "fc"]) {
+    const img = $(kind);
+    img.style.visibility = "hidden";
+    img.onload = () => { img.style.visibility = "visible"; if (++loaded === 2) ready = true; };
+    img.onerror = () => say("An image failed to load. Do not label this chip; reload the page.");
+    img.src = `/img/${row().chip_id}/${kind}?${Date.now()}`;
+  }
+  render();
+}
+
+const firstUnfinished = () => state.chips.findIndex(c => !c.done);
+const actions = {
+  back: () => enqueue(() => { say(""); show(Math.max(0, index - 1)); }),
+  skip: () => enqueue(() => { say(""); show((index + 1) % state.total); }),
+  first: () => enqueue(() => {
+    const i = firstUnfinished();
+    if (i < 0) return say("All chips are finished. Press Finish.");
+    say(""); show(i);
+  }),
+  next: () => enqueue(() => {
+    if (!ready) return say("Wait for both images to load.");
+    if (!row().done) return say(row().cloud_or_nodata === "1"
+      ? "Add a note giving the reason before moving on (or S to skip)."
+      : "Fill cloud (C or U) and all five classes before moving on (or S to skip).");
+    say("");
+    if (index + 1 < state.total) return show(index + 1);
+    const i = firstUnfinished();
+    if (i < 0) return say("All chips are finished. Press Finish.");
+    show(i);
+  }),
+  finish: () => enqueue(async () => {
+    const result = await post("/api/finish", {});
+    if (result.ok) state.locked = true;
+    const i = state.chips.findIndex(c => c.chip_id === result.chip);
+    if (i >= 0) show(i); else render();
+    say(result.message);
+  }),
+  cloud1: () => edit("cloud", "1"),
+  cloud0: () => edit("cloud", "0"),
+};
+
+function zoomBy(factor) { zoom = Math.max(1, Math.min(12, zoom * factor)); transform(); }
+
+document.addEventListener("keydown", event => {
+  if (!state || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.target === $("note")) {
+    if (event.key === "Enter" || event.key === "Escape") { event.preventDefault(); $("note").blur(); }
+    return;
+  }
+  const key = event.key.toLowerCase(), digit = /^(?:Digit|Numpad)([1-5])$/.exec(event.code);
+  const pan = {h: [10, 0], l: [-10, 0], k: [0, 10], j: [0, -10]}[key];
+  if (pan) { event.preventDefault(); panX += pan[0]; panY += pan[1]; return transform(); }
+  if (key === "+" || key === "=") return zoomBy(1.5);
+  if (key === "-") return zoomBy(1 / 1.5);
+  if (key === "z") { zoom = 1; return transform(); }
+  const action = {enter: "next", arrowright: "next", arrowleft: "back", s: "skip", f: "first", c: "cloud1", u: "cloud0"}[key];
+  if (!digit && !action && key !== "n") return;
+  event.preventDefault();  // also stops Enter clicking a focused button
+  if (event.repeat) return;
+  if (digit) edit(event.shiftKey ? "dominant" : "cycle", state.classes[digit[1] - 1]);
+  else if (action) actions[action]();
+  else $("note").focus();
+});
+
+$("note").addEventListener("input", () => {
+  const chip = row().chip_id, value = $("note").value;
+  enqueue(() => save(chip, "note", value));
+});
+
+for (const id of Object.keys(actions)) $(id).addEventListener("click", event => { event.target.closest("button").blur(); actions[id](); });
+
+let drag = null;
+for (const frame of document.querySelectorAll(".frame")) {
+  frame.addEventListener("wheel", e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, {passive: false});
+  frame.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; frame.setPointerCapture(e.pointerId); });
+  frame.addEventListener("pointermove", e => {
+    if (!drag) return;
+    panX += (e.clientX - drag[0]) / frame.clientWidth * 100;
+    panY += (e.clientY - drag[1]) / frame.clientHeight * 100;
+    drag = [e.clientX, e.clientY];
+    transform();
+  });
+  for (const type of ["pointerup", "pointercancel"]) frame.addEventListener(type, () => { drag = null; });
+}
+
+enqueue(async () => {
+  const response = await fetch("/api/state");
+  state = await response.json();
+  state.classes.forEach((name, i) => {
+    const button = document.createElement("button");
+    button.id = "class-" + name;
+    button.innerHTML = "<kbd></kbd> <code></code> <b></b><span></span>";
+    button.querySelector("kbd").textContent = i + 1;
+    button.querySelector("code").textContent = name;
+    button.addEventListener("click", () => { button.blur(); edit("cycle", name); });
+    const dominant = document.createElement("button");
+    dominant.textContent = "dom";
+    dominant.setAttribute("aria-label", `Set ${name} as dominant`);
+    dominant.addEventListener("click", () => { dominant.blur(); edit("dominant", name); });
+    $("cells").append(button, dominant);
+  });
+  state.guide.table.forEach((cells, i) => {
+    const tr = $("guide").insertRow();
+    for (const text of cells) tr.append(Object.assign(document.createElement(i ? "td" : "th"), {textContent: text}));
+  });
+  for (const text of state.guide.rules) $("rules").append(Object.assign(document.createElement("li"), {textContent: text}));
+  show(Math.max(0, firstUnfinished()));
+});
+</script>
+</html>
