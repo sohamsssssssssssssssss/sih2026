@@ -3,6 +3,7 @@
 import argparse
 import csv
 from datetime import datetime
+import fcntl
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
@@ -27,6 +28,8 @@ GUIDE = ROOT / "docs/india-gate/LABELLER-GUIDE.md"
 PAGE = Path(__file__).with_name("label_page.html")
 LABELLER = "sam"
 PORT = 8753
+# The frozen build record pinned by gate v2 (local, not in git): which chips have images, and their hashes.
+RECORD_SHA = "c83232fa73024671749fbbccfb68a6797fe7dbc86ca6eeb7885cb720792aeed7"
 NO_IMAGE = "No qualifying image for this centre (no preview pair in the share)."
 
 
@@ -76,12 +79,15 @@ def apply(row, op, value):
             raise ValueError(f"Dominant must be a class marked 1; {value} is not")
         else:
             row["dominant_class"] = value
+    elif op == "exclude":  # one edit, so the cells are never wiped without a reason for this exclusion
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Type the reason this chip is excluded")
+        row.update(dict.fromkeys((*sheet.PRESENCE, "dominant_class"), ""),
+                   cloud_or_nodata="1", note=value.strip())
     elif op == "cloud":
-        if value not in ("1", "0"):
-            raise ValueError("cloud_or_nodata must be 1 or 0")
+        if value != "0":
+            raise ValueError("Exclude a chip with a reason")
         row["cloud_or_nodata"] = value
-        if value == "1":
-            row.update(dict.fromkeys((*sheet.PRESENCE, "dominant_class"), ""))
     elif op == "note":
         if not isinstance(value, str):
             raise ValueError("Note must be text")
@@ -105,10 +111,14 @@ def read_csv(path):
 def write_temp(directory, text):
     directory.mkdir(parents=True, exist_ok=True)
     handle, name = tempfile.mkstemp(dir=directory, suffix=".tmp")
-    with os.fdopen(handle, "w", encoding="utf-8", newline="") as output:
-        output.write(text)
-        output.flush()
-        os.fsync(output.fileno())
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="") as output:
+            output.write(text)
+            output.flush()
+            os.fsync(output.fileno())
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
     return Path(name)
 
 
@@ -118,6 +128,31 @@ def write_atomic(path, text):
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def check_images(share, ids, record, pinned):
+    """Match the share against the build record, so a partial copy can never exclude a real chip."""
+    data = Path(record).read_bytes()
+    if pinned and hashlib.sha256(data).hexdigest() != RECORD_SHA:
+        raise ValueError(f"{record} is not the build record pinned by the gate")
+    entries = {row["chip_id"]: row for row in csv.DictReader(io.StringIO(data.decode("utf-8")))}
+    images, missing, bad = {}, set(), []
+    for chip in ids:
+        status = entries.get(chip, {}).get("status")
+        pair = {kind: share / f"{chip}_{kind}.png" for kind in ("rgb", "fc")}
+        if status == "ok":
+            images[chip] = pair
+            bad += [path.name for kind, path in pair.items() if not path.is_file()
+                    or hashlib.sha256(path.read_bytes()).hexdigest() != entries[chip][f"{kind}_sha256"]]
+        elif status == "excluded":
+            missing.add(chip)
+            bad += [path.name for path in pair.values() if path.exists()]
+        else:
+            raise ValueError(f"{chip}: not in the build record")
+    if bad:
+        raise ValueError(f"{len(bad)} images in {share} are missing, changed or unexpected "
+                         f"(first: {bad[0]}). Copy the share again.")
+    return images, missing
 
 
 def csv_text(rows):
@@ -131,8 +166,9 @@ def csv_text(rows):
 class Labels:
     """Loading creates no files; only save() and finish() write."""
 
-    def __init__(self, share=SHARE, out=None, manifest=MANIFEST):
+    def __init__(self, share=SHARE, out=None, manifest=MANIFEST, record=None, lock=False):
         share = Path(share).resolve()
+        record = record or share.parents[3] / "data/india-gate/build_manifest.csv"
         # Derived from the share so a run on a copy can never write into the real folder.
         out = Path(out).resolve() if out else share.parent.parent / "v1"
         self.blank = share / f"{LABELLER}.csv"
@@ -151,18 +187,14 @@ class Labels:
         if any(row["labeller"] != LABELLER or any(row[f] for f in sheet.COLUMNS[2:]) for row in blank):
             raise ValueError(f"{self.blank} is not a blank sheet for {LABELLER}")
 
-        self.images, missing = {}, set()
-        for chip in ids:
-            pair = {kind: share / f"{chip}_{kind}.png" for kind in ("rgb", "fc")}
-            found = sum(path.is_file() for path in pair.values())
-            if found == 1:
-                raise ValueError(f"{chip}: only one of its two images is present")
-            if found:
-                self.images[chip] = pair
-            else:
-                missing.add(chip)
-        if not self.images:
-            raise ValueError(f"No image pairs found in {share}")
+        self.images, missing = check_images(share, ids, record, Path(manifest).resolve() == MANIFEST)
+        if lock:  # held until the process exits; released by the OS even after a crash
+            out.mkdir(parents=True, exist_ok=True)
+            self.lock_file = open(out / f"{LABELLER}.working.lock", "a")
+            try:
+                fcntl.flock(self.lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise ValueError("The labelling page is already running on this folder") from None
 
         if self.working.exists():
             rows = read_csv(self.working)
@@ -179,7 +211,8 @@ class Labels:
                 if row["chip_id"] in missing:
                     row.update(cloud_or_nodata="1", note=NO_IMAGE)
         self.rows = {row["chip_id"]: row for row in rows}
-        self.edited, self.backed_up = None, len(list(self.backups.glob("*.csv")))
+        # min(): after an older working file is restored, later milestones are backed up again.
+        self.edited, self.backed_up = None, min(len(list(self.backups.glob("*.csv"))), self.done // 25)
 
     @property
     def done(self):
@@ -189,14 +222,27 @@ class Labels:
     def locked(self):
         return self.final.exists()
 
+    @property
+    def revision(self):
+        return hashlib.sha256(csv_text(self.rows.values()).encode()).hexdigest()[:16]
+
+    def lock_notice(self):
+        try:
+            filled = any(row[f] for row in read_csv(self.final) for f in sheet.COLUMNS[2:])
+            holds = "It holds labels." if filled else "It is a BLANK sheet (as `sheet create` writes)."
+        except (ValueError, csv.Error):
+            holds = "It cannot be read as a label sheet."
+        return (f"LOCKED: {self.final} already exists, so every edit is refused. {holds} "
+                "If it is not your finished sheet, move it aside yourself; nothing is moved automatically.")
+
     def state(self):
         chips = [{**row, "done": is_done(row)} for chip, row in self.rows.items() if chip in self.images]
         return {"chips": chips, "done": self.done, "total": len(chips),
-                "no_image": len(self.rows) - len(chips), "locked": self.locked}
+                "no_image": len(self.rows) - len(chips), "locked": self.locked, "rev": self.revision}
 
     def save(self, chip, op, value):
         if self.locked:
-            raise ValueError(f"Labels are locked: the final file is {self.final}")
+            raise ValueError(self.lock_notice())
         if chip not in self.images:
             raise ValueError("Unknown chip")
         # Back up on moving to another chip: the last cell of a chip passes through "1" on the way to 0 or ?.
@@ -207,7 +253,8 @@ class Labels:
         rows = {**self.rows, chip: apply(self.rows[chip], op, value)}
         write_atomic(self.working, csv_text(rows.values()))
         self.rows, self.edited = rows, chip
-        return {"row": {**rows[chip], "done": is_done(rows[chip])}, "done": self.done}
+        return {"row": {**rows[chip], "done": is_done(rows[chip])}, "done": self.done,
+                "rev": self.revision}
 
     def finish(self):
         unfinished = [chip for chip, row in self.rows.items() if not is_done(row)]
@@ -277,12 +324,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             with self.server.lock:
-                if self.path == "/api/save":
-                    result = self.server.labels.save(body["chip"], body["op"], body["value"])
-                elif self.path == "/api/finish":
-                    result = self.server.labels.finish()
-                else:
+                labels = self.server.labels
+                if self.path not in ("/api/save", "/api/finish"):
                     return self.send(404, {"error": "not found"})
+                if body["rev"] != labels.revision:
+                    return self.send(409, {"error": "NOT SAVED: the labels changed in another tab or session."})
+                result = (labels.save(body["chip"], body["op"], body["value"])
+                          if self.path == "/api/save" else labels.finish())
         except (ValueError, KeyError, TypeError) as error:
             return self.send(400, {"error": str(error)})
         except OSError as error:
@@ -301,16 +349,19 @@ def main(argv=None):
     parser.add_argument("share", nargs="?", type=Path, default=SHARE)
     parser.add_argument("--out", type=Path, help="default: <share>/../../v1")
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
+    parser.add_argument("--build-record", type=Path, help="default: <share>/../../../../data/india-gate/build_manifest.csv")
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--check", action="store_true", help="read-only startup check, then exit")
     args = parser.parse_args(argv)
     try:
-        labels = Labels(args.share, args.out, args.manifest)
+        labels = Labels(args.share, args.out, args.manifest, args.build_record, lock=not args.check)
         read_guide()
         print(f"{len(labels.rows)} rows: {len(labels.images)} with an image pair, "
               f"{len(labels.rows) - len(labels.images)} without. Done {labels.done}/{len(labels.images)}.")
         print(f"Working file: {labels.working}\nFinal file:   {labels.final}")
+        if labels.locked:
+            print(labels.lock_notice())
         if args.check:
             return
         server = serve(labels, args.port)

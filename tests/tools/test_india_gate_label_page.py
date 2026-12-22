@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
@@ -24,22 +25,33 @@ def sha(path):
 
 
 def make_share(root, count=4, without=1):
-    """A made-up share: `count` rows, the last `without` of them with no images."""
+    """A made-up share and build record: the last `without` rows have no images."""
     ids = [f"IG-test-{n:04d}" for n in range(1, count + 1)]
     share = root / "share" / "sam"
     sheet.create_sheet(share / "sam.csv", "sam", ids)
-    for chip in ids[:count - without]:
-        for kind in ("rgb", "fc"):
-            (share / f"{chip}_{kind}.png").write_bytes(PNG)
+    record = ["chip_id,status,rgb_sha256,fc_sha256"]
+    for n, chip in enumerate(ids):
+        if n < count - without:
+            for kind in ("rgb", "fc"):
+                (share / f"{chip}_{kind}.png").write_bytes(PNG)
+            digest = hashlib.sha256(PNG).hexdigest()
+            record.append(f"{chip},ok,{digest},{digest}")
+        else:
+            record.append(f"{chip},excluded,,")
+    (root / "record.csv").write_text("\n".join(record) + "\n")
     manifest = root / "manifest.json"
     manifest.write_text(json.dumps({"chips": [{"chip_id": chip} for chip in ids]}))
     return share, manifest, ids
 
 
+def loader(root, share, manifest, **options):
+    return page.Labels(share, None, manifest, root / "record.csv", **options)
+
+
 @pytest.fixture
 def env(tmp_path):
     share, manifest, ids = make_share(tmp_path)
-    load = lambda: page.Labels(share, None, manifest)
+    load = lambda **options: loader(tmp_path, share, manifest, **options)
     return tmp_path, share, ids, load
 
 
@@ -66,20 +78,29 @@ def test_no_image_row_is_excluded_with_reason(env):
     assert not any(row[f] for f in (*sheet.PRESENCE, "dominant_class"))
 
 
-def test_one_missing_image_refuses(env):
+@pytest.mark.parametrize("damage", ["one", "pair", "empty", "extra"])
+def test_share_that_differs_from_the_build_record_refuses(env, damage):
     _, share, ids, load = env
-    (share / f"{ids[0]}_fc.png").unlink()
-    with pytest.raises(ValueError, match="only one"):
+    rgb, fc = share / f"{ids[0]}_rgb.png", share / f"{ids[0]}_fc.png"
+    if damage in ("one", "pair"):
+        fc.unlink()
+    if damage == "pair":
+        rgb.unlink()
+    if damage == "empty":
+        fc.write_bytes(b"")
+    if damage == "extra":
+        (share / f"{ids[-1]}_rgb.png").write_bytes(PNG)
+    with pytest.raises(ValueError, match="Copy the share again"):
         load()
 
 
-def test_images_disappearing_later_never_auto_excludes(env):
-    _, share, ids, load = env
-    load().save(ids[0], "cloud", "0")
-    for kind in ("rgb", "fc"):
-        (share / f"{ids[1]}_{kind}.png").unlink()
-    with pytest.raises(ValueError, match="changed"):
-        load()
+def test_real_manifest_requires_the_pinned_record(tmp_path):
+    ids = page.load_chip_ids(page.MANIFEST)
+    share = tmp_path / "share" / "sam"
+    sheet.create_sheet(share / "sam.csv", "sam", ids)
+    (tmp_path / "record.csv").write_text("chip_id,status,rgb_sha256,fc_sha256\n")
+    with pytest.raises(ValueError, match="pinned"):
+        page.Labels(share, None, page.MANIFEST, tmp_path / "record.csv")
 
 
 def test_class_cycle_and_dominant_rules(env):
@@ -98,19 +119,24 @@ def test_class_cycle_and_dominant_rules(env):
         assert labels.save(chip, "cycle", "water")["row"]["dominant_class"] == ""
 
 
-def test_cloud_clears_locks_needs_note_and_unlocks_empty(env):
+def test_exclusion_needs_its_own_reason_then_locks_and_unlocks_empty(env):
     _, _, ids, load = env
     labels, chip = load(), ids[0]
     fill(labels, chip, "1")
     labels.save(chip, "dominant", "trees")
-    result = labels.save(chip, "cloud", "1")
-    assert not any(result["row"][f] for f in (*sheet.PRESENCE, "dominant_class"))
-    assert not result["row"]["done"]
+    labels.save(chip, "note", "an unrelated note")
+    before = dict(labels.rows[chip])
+    for op, value in (("cloud", "1"), ("exclude", ""), ("exclude", "   ")):
+        with pytest.raises(ValueError):
+            labels.save(chip, op, value)
+    assert labels.rows[chip] == before
+    row = labels.save(chip, "exclude", "thick cloud")["row"]
+    assert row["done"] and row["note"] == "thick cloud" and row["cloud_or_nodata"] == "1"
+    assert not any(row[f] for f in (*sheet.PRESENCE, "dominant_class"))
     for op in ("cycle", "dominant"):
-        with pytest.raises(ValueError, match="locked"):
+        with pytest.raises(ValueError, match="(?i)locked"):
             labels.save(chip, op, "trees")
     assert not labels.save(chip, "note", "   ")["row"]["done"]
-    assert labels.save(chip, "note", "thick cloud")["row"]["done"]
     row = labels.save(chip, "cloud", "0")["row"]
     assert not row["done"] and all(row[f] == "" for f in sheet.PRESENCE)
 
@@ -151,7 +177,7 @@ def test_exact_columns_and_blank_unchanged_through_finish(env):
     assert labels.sha.read_text() == f"{sha(labels.final)}  sam.csv\n"
     assert sha(share / "sam.csv") == before
     assert not list((root / "v1").glob("*.tmp"))
-    with pytest.raises(ValueError, match="locked"):
+    with pytest.raises(ValueError, match="(?i)locked"):
         load().save(ids[0], "cycle", "trees")
 
 
@@ -167,7 +193,7 @@ def test_finish_never_overwrites_and_recovers_missing_hash(env):
     assert labels.finish()["ok"]
     labels.sha.unlink()
     assert labels.locked  # a crash between CSV and hash must not reopen editing
-    with pytest.raises(ValueError, match="locked"):
+    with pytest.raises(ValueError, match="(?i)locked"):
         labels.save(ids[0], "cycle", "trees")
     assert labels.finish()["ok"] and labels.sha.exists()
 
@@ -177,7 +203,8 @@ def test_finish_blocks_missing_reason(env):
     labels = load()
     for chip in ids[:3]:
         fill(labels, chip)
-    labels.save(ids[0], "cloud", "1")
+    labels.save(ids[0], "exclude", "cloud")
+    labels.save(ids[0], "note", "")
     assert labels.finish()["chip"] == ids[0] and not labels.final.exists()
 
 
@@ -199,7 +226,7 @@ def test_failed_replace_keeps_old_file_and_memory(env, monkeypatch):
 
 def test_backup_every_25_holds_settled_values(tmp_path):
     share, manifest, ids = make_share(tmp_path, count=51, without=1)
-    labels = page.Labels(share, None, manifest)
+    labels = loader(tmp_path, share, manifest)
     for chip in ids[:25]:
         fill(labels, chip)
     assert not labels.backups.exists()  # the 25th chip may still be changing
@@ -208,14 +235,66 @@ def test_backup_every_25_holds_settled_values(tmp_path):
     (first,) = labels.backups.iterdir()
     saved = {row["chip_id"]: row for row in page.read_csv(first)}
     assert saved[ids[24]]["water_present"] == "?" and saved[ids[25]]["cloud_or_nodata"] == ""
-    again = page.Labels(share, None, manifest)  # a restart does not duplicate it
+    again = loader(tmp_path, share, manifest)  # a restart does not duplicate it
     for chip in ids[26:50]:
         fill(again, chip)
     again.save(ids[0], "note", "x")
     assert len(list(again.backups.iterdir())) == 2
     again.working.unlink()
     with pytest.raises(ValueError, match="backups"):
-        page.Labels(share, None, manifest)
+        loader(tmp_path, share, manifest)
+
+
+def test_backups_continue_after_restoring_an_older_file(tmp_path):
+    share, manifest, ids = make_share(tmp_path, count=51, without=1)
+    labels = loader(tmp_path, share, manifest)
+    for chip in ids[:30]:
+        fill(labels, chip)
+    older = labels.working.read_bytes()
+    for chip in ids[30:50]:
+        fill(labels, chip)
+    labels.save(ids[0], "note", "x")
+    assert len(list(labels.backups.iterdir())) == 2
+    labels.working.write_bytes(older)
+    restored = loader(tmp_path, share, manifest)
+    for chip in ids[30:50]:
+        fill(restored, chip)
+    restored.save(ids[0], "note", "y")
+    assert len(list(restored.backups.iterdir())) == 3
+
+
+def test_failed_write_leaves_no_temp_file(env, monkeypatch):
+    _, _, ids, load = env
+    labels = load()
+
+    def boom(*args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(page.os, "fsync", boom)
+    with pytest.raises(OSError):
+        labels.save(ids[0], "cycle", "trees")
+    assert not list(labels.working.parent.glob("*.tmp"))
+
+
+def test_second_server_on_the_same_folder_refuses(env):
+    _, _, _, load = env
+    first = load(lock=True)
+    with pytest.raises(ValueError, match="already running"):
+        load(lock=True)
+    load()  # --check takes no lock
+    first.lock_file.close()
+    load(lock=True)
+
+
+def test_blank_final_sheet_is_reported_and_left_alone(env, capsys):
+    root, share, ids, _ = env
+    final = root / "v1" / "sam.csv"
+    sheet.create_sheet(final, "sam", ids)
+    before = final.read_bytes()
+    page.main([str(share), "--manifest", str(root / "manifest.json"),
+               "--build-record", str(root / "record.csv"), "--check"])
+    out = capsys.readouterr().out
+    assert "LOCKED" in out and "BLANK" in out and final.read_bytes() == before
 
 
 def test_damaged_working_file_refuses(env):
@@ -270,29 +349,45 @@ def test_http_enforces_rules_and_serves_only_listed_images(server):
                  "/sam.csv", f"/img/{ids[0]}/sam"):
         assert request(base + path)[0] == 404
     edit = {"chip": ids[0], "op": "dominant", "value": "trees"}
+    edit["rev"] = state["rev"]
     assert request(base + "/api/save", edit)[0] == 400
     assert request(base + "/api/save", {**edit, "chip": ids[-1], "op": "cloud", "value": "0"})[0] == 400
     good = {**edit, "op": "cycle"}
     assert request(base + "/api/save", good, Origin="http://evil.example")[0] == 403
     assert request(base + "/api/save", good, **{"Content-Type": "text/plain"})[0] == 403
     assert request(base + "/api/state", Host="evil.example")[0] == 403
-    assert request(base + "/api/save", good)[0] == 200
+    status, body = request(base + "/api/save", good)
+    assert status == 200
+    # A second tab still holding the old revision can change nothing.
+    assert request(base + "/api/save", good)[0] == 409
+    assert request(base + "/api/finish", {"rev": state["rev"]})[0] == 409
+    assert request(base + "/api/save", {**good, "rev": json.loads(body)["rev"]})[0] == 200
 
 
 def test_resume_after_kill(env):
     root, share, ids, load = env
     command = [sys.executable, "-u", "-m", "tools.india_gate.label_page", str(share),
-               "--manifest", str(root / "manifest.json"), "--port", "0", "--no-browser"]
+               "--manifest", str(root / "manifest.json"), "--build-record", str(root / "record.csv"),
+               "--port", "0", "--no-browser"]
     process = subprocess.Popen(command, cwd=page.ROOT, stdout=subprocess.PIPE, text=True)
     try:
         for line in process.stdout:
             if line.startswith("Open "):
                 base = line.split()[1].rstrip("/")
                 break
-        assert request(base + "/api/save", {"chip": ids[0], "op": "cloud", "value": "0"})[0] == 200
+        rev = json.loads(request(base + "/api/state")[1])["rev"]
+
+        def send(chip, op, value):
+            nonlocal rev
+            status, body = request(base + "/api/save", {"chip": chip, "op": op, "value": value, "rev": rev})
+            assert status == 200
+            rev = json.loads(body)["rev"]
+
+        send(ids[0], "cloud", "0")
         for name in page.CLASSES:
-            request(base + "/api/save", {"chip": ids[0], "op": "cycle", "value": name})
-        request(base + "/api/save", {"chip": ids[1], "op": "cycle", "value": "trees"})
+            send(ids[0], "cycle", name)
+        send(ids[1], "cycle", "trees")
+        assert subprocess.run(command, cwd=page.ROOT, capture_output=True, timeout=30).returncode == 1
     finally:
         os.kill(process.pid, signal.SIGKILL)
         process.wait()
@@ -304,6 +399,28 @@ def test_resume_after_kill(env):
 def test_check_is_read_only(env, capsys):
     root, share, _, _ = env
     before = {path: path.stat().st_mtime_ns for path in root.rglob("*")}
-    page.main([str(share), "--manifest", str(root / "manifest.json"), "--check"])
+    page.main([str(share), "--manifest", str(root / "manifest.json"),
+               "--build-record", str(root / "record.csv"), "--check"])
     assert "4 rows: 3 with an image pair, 1 without" in capsys.readouterr().out
     assert {path: path.stat().st_mtime_ns for path in root.rglob("*")} == before
+
+
+def test_page_in_a_headless_browser(tmp_path):
+    node = shutil.which("node")
+    found = [root / "frontend/node_modules/playwright"
+             for root in (page.ROOT, Path.home() / "sih2026-integ")
+             if (root / "frontend/node_modules/playwright").is_dir()]
+    if not node or not found:
+        pytest.skip("node with playwright is not installed")
+    share, manifest, _ = make_share(tmp_path, count=61, without=1)
+    running = page.serve(loader(tmp_path, share, manifest), 0)
+    threading.Thread(target=running.serve_forever, daemon=True).start()
+    try:
+        result = subprocess.run(
+            [node, str(Path(__file__).with_name("india_gate_label_page_browser.js")),
+             f"http://127.0.0.1:{running.server_address[1]}/"],
+            env={**os.environ, "PLAYWRIGHT": str(found[0])}, capture_output=True, text=True, timeout=240)
+    finally:
+        running.shutdown()
+        running.server_close()
+    assert result.returncode == 0, result.stdout + result.stderr
