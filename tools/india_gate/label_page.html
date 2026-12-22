@@ -76,7 +76,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 let state, index = 0, ready = false, queue = Promise.resolve();
-let zoom = 1, panX = 0, panY = 0, breakIndex = 0, broken = "", pending = 0, opening = false;
+let zoom = 1, panX = 0, panY = 0, breakIndex = 0, broken = "", pending = 0, opening = false, field = "";
 const row = () => state.chips[index];
 const say = text => { $("message").textContent = text; };
 // Everything runs in keypress order, so an edit can never land on the wrong chip.
@@ -138,7 +138,13 @@ function openField(id) {
   });
 }
 
+// "field" is the open text box. Focus can leave it (a click on an image); it stays open until closed.
+for (const id of ["note", "reason"]) $(id).addEventListener("focus", () => { field = id; });
+
+function closeNote() { $("note").blur(); if (field === "note") field = ""; }
+
 function closeReason() {
+  if (field === "reason") field = "";
   $("reason").blur();
   $("exclude").hidden = true;
 }
@@ -172,7 +178,7 @@ function show(i) {
   index = i;
   ready = false;
   if (Math.abs(index - breakIndex) > 1) $("break").hidden = true;
-  $("note").blur();
+  closeNote();
   closeReason();
   $("confirm").hidden = true;
   zoom = 1; panX = panY = 0; transform();
@@ -232,7 +238,7 @@ function zoomBy(factor) { zoom = Math.max(1, Math.min(12, zoom * factor)); trans
 document.addEventListener("keydown", event => {
   if (!state || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target === $("note")) {
-    if (event.key === "Enter" || event.key === "Escape") { event.preventDefault(); $("note").blur(); }
+    if (event.key === "Enter" || event.key === "Escape") { event.preventDefault(); closeNote(); }
     return;
   }
   if (event.target === $("reason")) {
@@ -246,6 +252,12 @@ document.addEventListener("keydown", event => {
     return edit("exclude", reason, chip);
   }
   if (opening) return event.preventDefault();
+  if (field) {  // a box is open but not focused: no hotkeys
+    event.preventDefault();
+    if (event.key === "Escape") { closeNote(); closeReason(); return say(""); }
+    if (event.key === "Enter") return $(field).focus();
+    return say("A text box is open. Press Enter to go back to it, or Esc to close it.");
+  }
   const key = event.key.toLowerCase(), digit = /^(?:Digit|Numpad)([1-5])$/.exec(event.code);
   const pan = {h: [10, 0], l: [-10, 0], k: [0, 10], j: [0, -10]}[key];
   if (pan) { event.preventDefault(); panX += pan[0]; panY += pan[1]; return transform(); }
@@ -269,6 +281,10 @@ $("note").addEventListener("input", () => {
   const chip = row().chip_id, value = $("note").value;
   enqueue(() => save(chip, "note", value));
 });
+
+document.addEventListener("click", event => {
+  if (event.target.closest("button")) { closeNote(); closeReason(); }
+}, true);
 
 for (const id of Object.keys(actions)) $(id).addEventListener("click", event => { event.target.closest("button").blur(); actions[id](); });
 

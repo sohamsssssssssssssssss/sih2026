@@ -61,6 +61,25 @@ const {chromium} = require(process.env.PLAYWRIGHT);
   r = await cur(); log('note box race', r.index === 1 && r.trees_present === '1' && r.shrub_grass_present === '' && r.note.endsWith('u12'));
   await page.unroute('**/api/save'); await press('Escape');
 
+  // A click or drag on an image takes focus from an open box; typing must still not run as hotkeys.
+  for (const [key, box] of [['n', 'note'], ['c', 'reason']]) {
+    await press(key);
+    const before = await cur();
+    await page.click('#rgb');
+    const spot = await page.locator('#fc').boundingBox();
+    await page.mouse.move(spot.x + 50, spot.y + 50); await page.mouse.down(); await page.mouse.move(spot.x + 90, spot.y + 80); await page.mouse.up();
+    await press('1', 'c', 'u', 's', '2', 'Shift+Digit1', 'ArrowRight');
+    const now = await cur();
+    log(box + ' box open, image clicked', now.index === before.index && JSON.stringify(now) === JSON.stringify(before));
+    await press('Enter');
+    log(box + ' box: Enter returns to it', await page.evaluate(id => document.activeElement.id === id, box));
+    await press('Escape');
+    log(box + ' box closed, hotkeys back', await page.evaluate(() => !['note', 'reason'].includes(document.activeElement.id)));
+    await press('=');
+    log(box + ' zoom key works again', await page.evaluate(() => zoom > 1));
+    await press('z');
+  }
+
   // A failed save stays visible and stops navigation and Finish until a reload.
   await press('ArrowLeft'); await idle();
   const value = (await cur()).trees_present;
