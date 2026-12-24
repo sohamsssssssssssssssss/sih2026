@@ -116,7 +116,7 @@ def test_pass_report_and_single_attempt(tmp_path):
     gate = cohort(tmp_path)
     calls = []
     assert run(gate, go=False, predictor=model(calls=calls))["ready"]
-    assert calls == ["probe"] and not gate.attempt.exists() and not gate.results.exists()
+    assert calls == ["probe"] and not gate.attempt.exists() and not any(gate.results.iterdir())
     calls.clear()
     report = run(gate, predictor=model(calls=calls))
     assert report["verdict"] == "PASS" and report["metrics"]["map"] == 1.0
