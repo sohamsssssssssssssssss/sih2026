@@ -43,7 +43,8 @@ def agreement(sam_rows, aalef_rows):
             status = "adjudicate"
             review = sorted(chip for chip, sam, aalef in known if sam != aalef)
         result[name] = {"kappa": kappa, "n": len(known), "sam_positive": left.count("1"),
-                        "aalef_positive": right.count("1"), "status": status,
+                        "aalef_positive": right.count("1"), "sam_negative": left.count("0"),
+                        "aalef_negative": right.count("0"), "status": status,
                         "adjudication_chip_ids": review}
 
     dominant = [(sam["dominant_class"], aalef["dominant_class"]) for _, sam, aalef in included

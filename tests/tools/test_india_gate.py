@@ -153,7 +153,7 @@ def test_agreement_pairs_by_id_and_omits_unknowns_and_flags():
     assert result["subset_n"] == 4 and result["excluded_n"] == 1
     assert result["per_class"]["trees"] == {
         "kappa": 0.0, "n": 2, "sam_positive": 1, "aalef_positive": 2,
-        "status": "insufficient_support", "adjudication_chip_ids": [],
+        "sam_negative": 1, "aalef_negative": 0, "status": "insufficient_support", "adjudication_chip_ids": [],
     }
     assert result["dominant_class"] == {"agreement": 0.5, "n": 2}
 
