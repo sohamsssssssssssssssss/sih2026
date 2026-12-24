@@ -14,11 +14,25 @@ not gated. Pinned revision `5952ee373f64fdb2a8f45705d78e78d44a62afcd` (tag `v1.1
   Single tiles can be fetched by byte range.
 - Linear sigma0 VV/VH; `10*log10` gives the dB the tool takes.
 - Labels have separate permanent water (1), flooded (2), background (0) and ignore (255).
-- No footprint intersects a Sen1Floods11 event or a project AOI, and the dates are 7 years later.
+- No footprint intersects a Sen1Floods11 event or a project AOI. The last Sen1Floods11 date is
+  September 2019 and the latest project event is 2024.
+- **The 9 events are not 9 independent floods.** EMSR861 and EMSR864 share 3 post-event S1 scenes,
+  and 69 EMSR861 tiles intersect EMSR864 tiles. No other pair shares ground or scenes. Counted as
+  one unit, there are 8.
 
 Main limits: no Indian event; labels are Copernicus EMS delineations (SAR prioritised) with
 manual correction, so not independent of SAR appearance; the permanent-water class comes from a
 model, not hand labelling; the dataset is new (v1.1, November 2026).
+
+Label-to-image time gap in the held-out catalogue (delineation time minus post-event S1 time):
+median 0.49 days, from -2.55 to +5.55 days; 1,046 of 1,301 tiles (8 events) are within 1 day.
+The dataset's paper warns that small gaps misalign labels.
+
+The label-method statements here come from an automated summary of the arXiv paper, which
+describes v1.0; the recommended data is v1.1.
+
+A third option is the GEOID main tree minus the three overlapping activations: many more events,
+a larger download. Its catalogue has no India, Bangladesh or Nepal event.
 
 ## Comparison
 
@@ -79,15 +93,15 @@ beyond centroids.
 
 | Activation | Countries | Event date | Post-event S1 dates | AoIs | Tiles |
 |---|---|---|---|---:|---:|
-| EMSR857 | Mozambique, South Africa | 2026-01-10 | 2026-01-16 to 2026-01-28 | 67 | 208 |
-| EMSR858 | Italy | 2026-01-20 | 2026-01-23 to 2026-01-24 | 6 | 10 |
-| EMSR861 | Portugal, Spain | 2026-01-28 | 2026-01-28 to 2026-02-15 | 125 | 580 |
-| EMSR864 | Portugal | 2026-02-03 | 2026-02-07 to 2026-02-26 | 61 | 157 |
-| EMSR865 | Colombia | 2026-01-26 | 2026-02-01 to 2026-02-02 | 51 | 51 |
-| EMSR866 | France | 2026-02-12 | 2026-02-12 to 2026-02-13 | 75 | 191 |
-| EMSR868 | Greece | 2026-02-18 | 2026-02-19 to 2026-02-19 | 20 | 31 |
-| EMSR870 | Ecuador | 2026-03-02 | 2026-03-03 to 2026-03-15 | 20 | 31 |
-| EMSR871 | Italy | 2026-03-31 | 2026-04-01 to 2026-04-03 | 24 | 42 |
+| EMSR857 | Mozambique, South Africa | 2026-01-10 | 2026-01-16 to 2026-01-28 | 12 | 208 |
+| EMSR858 | Italy | 2026-01-20 | 2026-01-23 to 2026-01-24 | 4 | 10 |
+| EMSR861 | Portugal, Spain | 2026-01-28 | 2026-01-28 to 2026-02-15 | 24 | 580 |
+| EMSR864 | Portugal | 2026-02-03 | 2026-02-07 to 2026-02-26 | 16 | 157 |
+| EMSR865 | Colombia | 2026-01-26 | 2026-02-01 to 2026-02-02 | 1 | 51 |
+| EMSR866 | France | 2026-02-12 | 2026-02-12 to 2026-02-13 | 4 | 191 |
+| EMSR868 | Greece | 2026-02-18 | 2026-02-19 to 2026-02-19 | 2 | 31 |
+| EMSR870 | Ecuador | 2026-03-02 | 2026-03-03 to 2026-03-15 | 4 | 31 |
+| EMSR871 | Italy | 2026-03-31 | 2026-04-01 to 2026-04-03 | 4 | 42 |
 
 ### Kuro Siwo (43 annotated events; date is the catalogue `ref_date`)
 
