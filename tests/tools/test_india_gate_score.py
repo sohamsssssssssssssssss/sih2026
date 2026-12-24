@@ -162,6 +162,10 @@ def flag(chips):
 
 def stopped(gate, expected):
     calls = []
+    dry = run(gate, go=False, predictor=model(calls=calls))
+    assert not dry["ready"] and any(expected in reason for reason in dry["reasons"])
+    assert expected in dry["message"] and "use the single attempt" in dry["message"]
+    assert not calls and not gate.attempt.exists()
     report = run(gate, predictor=model(calls=calls))
     assert report["verdict"] == "INCONCLUSIVE" and not report["model_run"] and not calls
     assert any(expected in reason for reason in report["reasons"]), report["reasons"]
@@ -504,3 +508,36 @@ def test_worldcover_presence_is_five_percent(pixels, present):
     rows = {"a": {f"{name}_present": "1" for name in CLASSES}}
     maps = {"a": {"full": True, "counts": dict.fromkeys(CLASSES, pixels)}}
     assert score.worldcover_report(rows, ["a"], maps)["per_class"]["water"]["agreement"] == present
+
+
+def test_command_line_output(tmp_path, monkeypatch, capsys):
+    gate = cohort(tmp_path)
+    real_run = score.run
+    monkeypatch.setattr(score, "run", lambda *, go: real_run(gate, go=go, predictor=model(), worldcover=no_map))
+    score.main([])
+    assert "Input checks passed" in capsys.readouterr().out and not gate.attempt.exists()
+    score.main(["--go"])
+    assert "**PASS**" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        score.main([])
+    assert "STOPPED: Already scored" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("leftover", ["results/REPORT.md", "private/worldcover.json"])
+def test_a_leftover_output_stops_before_the_attempt(tmp_path, leftover):
+    gate = cohort(tmp_path)
+    folder, name = leftover.split("/")
+    adj.create((gate.results if folder == "results" else gate.labels / "score") / name, "old")
+    with pytest.raises(ValueError, match="Already scored"):
+        run(gate)
+    assert not gate.attempt.exists()
+
+
+def test_regional_ap_needs_both_outcomes_and_ten_positives():
+    chips = [f"c{n}" for n in range(60)]
+    region = {chip: ("ten" if n < 20 else "nine" if n < 40 else "allpositive") for n, chip in enumerate(chips)}
+    positive = {*chips[:10], *chips[20:29], *chips[40:]}
+    sam = {chip: {f"{name}_present": str(int(chip in positive)) for name in CLASSES} for chip in chips}
+    metrics = score.score_metrics(sam, chips, {c: {"region": r} for c, r in region.items()},
+                                  {chip: dict.fromkeys(CLASSES, 0.5) for chip in chips})
+    assert metrics["per_class"]["water"]["regional_ap"] == {"ten": 0.5}

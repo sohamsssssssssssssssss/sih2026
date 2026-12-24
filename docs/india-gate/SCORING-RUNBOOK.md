@@ -58,6 +58,9 @@ $PY -m tools.india_gate.score --go             # the single attempt
 The first command needs the network (ESA WorldCover windows) and the pinned checkpoint. Run it until it
 says the checks passed, then run `--go` without changing anything.
 
+**If it prints NOT READY TO SCORE with INCONCLUSIVE reasons, stop.** `--go` would record that verdict and use
+the single attempt. Settle item 2 of GATE-AMBIGUITIES.md first.
+
 `--go` writes the attempt record before the first prediction. A crash after that still uses the attempt:
 the report says INVALID RUN, and a new attempt needs a new sealed gate and cohort. Never delete the record.
 

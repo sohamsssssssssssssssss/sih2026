@@ -274,7 +274,8 @@ def run(gate=None, *, go=False, predictor=None, worldcover=None):
     if not gate.real and (gate.record_sha == adj.RECORD_SHA or gate.root.resolve() == adj.REAL_ROOT.resolve()):
         raise ValueError("The real cohort can only be scored from its fixed location and attempt record")
     private = gate.labels / "score"
-    for path in (gate.attempt, gate.results / "report.json", private / "report.json", private / "predictions.json"):
+    outputs = [private / name for name in ("predictions.json", "worldcover.json", "report.json", "REPORT.md")]
+    for path in (gate.attempt, *outputs, gate.results / "report.json", gate.results / "REPORT.md"):
         if path.exists():
             raise ValueError(f"Already scored: {path} exists. A new attempt needs a new sealed gate and cohort.")
 
@@ -313,10 +314,15 @@ def run(gate=None, *, go=False, predictor=None, worldcover=None):
         probe = {"chip_id": "probe", "item_id": "S2A_43PGQ_probe", "lat": "13", "lon": "77.5"}
         check_scores(predictor(np.full((4, SIZE, SIZE), 500, np.float32), probe, "0" * 64))
         maps = {chip: (worldcover or worldcover_counts)(record[chip]) for chip in chips}
-        adj.create(private / ".writable", "")
-        (private / ".writable").unlink()
+    for folder in (private, gate.results):  # a write that would fail must fail before the attempt
+        adj.create(folder / ".writable", "")
+        (folder / ".writable").unlink()
 
     if not go:
+        if reasons:
+            return {"ready": False, "reasons": reasons, "message": "\n".join([
+                "NOT READY TO SCORE. Nothing was consumed.", *reasons,
+                "--go would record INCONCLUSIVE and use the single attempt without running the model."])}
         return {"ready": True, "message": "Input checks passed. Nothing was consumed; rerun with --go."}
 
     started = datetime.now(timezone.utc).isoformat()

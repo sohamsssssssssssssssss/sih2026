@@ -11,7 +11,8 @@ from .select import load_chip_ids
 from .sheet import validate
 
 
-def cohen_kappa(left, right):
+def kappa_ratio(left, right):
+    """Cohen's kappa as exact integers (numerator, positive denominator), or None if undefined."""
     if len(left) != len(right):
         raise ValueError("Kappa requires paired labels")
     n = len(left)
@@ -20,7 +21,12 @@ def cohen_kappa(left, right):
     if expected == n * n:
         return None
     observed = sum(a == b for a, b in zip(left, right))
-    return (n * observed - expected) / (n * n - expected)
+    return n * observed - expected, n * n - expected
+
+
+def cohen_kappa(left, right):
+    ratio = kappa_ratio(left, right)
+    return ratio and ratio[0] / ratio[1]
 
 
 def agreement(sam_rows, aalef_rows):
@@ -39,7 +45,7 @@ def agreement(sam_rows, aalef_rows):
         review = []
         if not supported or kappa is None:
             status = "insufficient_support"
-        elif kappa < 0.60:
+        elif 5 * (ratio := kappa_ratio(left, right))[0] < 3 * ratio[1]:  # below 0.60
             status = "adjudicate"
             review = sorted(chip for chip, sam, aalef in known if sam != aalef)
         result[name] = {"kappa": kappa, "n": len(known), "sam_positive": left.count("1"),

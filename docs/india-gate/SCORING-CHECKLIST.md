@@ -49,10 +49,10 @@
 | Baseline is prevalence, recomputed within each draw | `score.average_precisions` | `test_fail[constant]` (delta interval exactly 0) |
 | 7 whole regions, 2,000 paired draws, `default_rng(17)`, drop undefined draws, 95% percentiles | `score.bootstrap` | `test_inconclusive_when_too_few_draws_are_defined` |
 | Fewer than 1,900 defined draws: INCONCLUSIVE; else PASS iff lower bound above 0, FAIL otherwise | `score.verdict` | `test_verdict_thresholds` |
-| Regional AP only with both outcomes and 10 positives | `score.score_metrics` | none specific |
+| Regional AP only with both outcomes and 10 positives | `score.score_metrics` | `test_regional_ap_needs_both_outcomes_and_ten_positives` |
 | WorldCover nearest neighbour; 5% presence; coverage, agreement, kappa, AP; 0.65 and 0.576 lines | `score.chip_grid`, `score.worldcover_counts`, `score.worldcover_report` | `test_chip_grid_matches_the_live_window`, `test_worldcover_counts_on_a_made_up_tile`, `test_worldcover_presence_is_five_percent` |
 | Report: verdict or reason, commits, hashes, flow by region, dates and item IDs, counts, agreement, adjudication, AP, priors, intervals; aggregates only | `score.run`, `score.publish` | `test_pass_report_and_single_attempt` |
-| Scored once; a failed run is reported with partial counts | `score.run` | `test_crash_after_the_attempt_uses_it_up`, `test_pass_report_and_single_attempt`, `test_the_real_cohort_cannot_be_redirected` |
+| Scored once; a failed run is reported with partial counts | `score.run` | `test_crash_after_the_attempt_uses_it_up`, `test_a_leftover_output_stops_before_the_attempt`, `test_pass_report_and_single_attempt`, `test_the_real_cohort_cannot_be_redirected` |
 | No rule, model, threshold, seed or cohort change after viewing | Procedure; pins above | none |
 
 No Kaggle notebook: the gate pins a local checkpoint path and the shipped `LandcoverTool.run`, so the run is local.
