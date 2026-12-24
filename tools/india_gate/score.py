@@ -254,7 +254,8 @@ def markdown(report):
                   "| class | AP | prior AP | positive | negative | unknown |", "|---|---|---|---|---|---|"]
         lines += [f"| {name} | {c['ap']:.4f} | {c['prior_ap']:.4f} | {c['positive']} | {c['negative']} | {c['unknown']} |"
                   for name, c in metrics["per_class"].items()]
-    lines += ["", "Results exclude high-altitude/snow terrain (Leh is dropped). Full numbers: report.json.", ""]
+    lines += ["", "Results exclude high-altitude/snow terrain (Leh is dropped). Full numbers: report.json.",
+              "Protocol deviations: docs/india-gate/PROTOCOL-DEVIATIONS.md.", ""]
     return "\n".join(lines)
 
 
